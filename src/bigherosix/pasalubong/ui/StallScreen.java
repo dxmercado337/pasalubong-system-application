@@ -4,202 +4,229 @@ import bigherosix.pasalubong.dao.OrderDAO;
 import bigherosix.pasalubong.dao.StallDAO;
 import bigherosix.pasalubong.model.OrderSummary;
 import bigherosix.pasalubong.model.Stall;
-import bigherosix.pasalubong.util.ConsoleUtil;
-import java.sql.Connection;
+import java.awt.BorderLayout;
 import java.sql.SQLException;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.List;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.table.DefaultTableModel;
 
-// Stall Management (UI-11)
-public class StallScreen {
+// UI-11: Stall Management
+public class StallScreen extends Screen {
 
-    private final Connection conn;
     private final int vendorId;
     private final StallDAO stallDAO = new StallDAO();
     private final OrderDAO orderDAO = new OrderDAO();
 
-    public StallScreen(Connection conn, int vendorId) {
-        this.conn = conn;
+    private final DefaultTableModel model = UiUtil.tableModel("Stall", "Address", "Hours", "Status",
+            "Products", "Open Orders");
+    private final JTable table = UiUtil.table(model);
+    private final JButton editButton = new JButton("Edit");
+    private final JButton closeButton = new JButton("Close Stall");
+    private final JButton deleteButton = new JButton("Delete");
+    private final JButton productsButton = new JButton("View Products");
+    private final JLabel deleteHint = UiUtil.hint(" ");
+    private List<Stall> stalls = new ArrayList<>();
+
+    public StallScreen(MainApp app, int vendorId) {
+        super(app);
         this.vendorId = vendorId;
+
+        JButton addButton = new JButton("Add Stall");
+        JButton backButton = new JButton("Back");
+        addButton.addActionListener(e -> addStall());
+        editButton.addActionListener(e -> editStall(selectedStall()));
+        closeButton.addActionListener(e -> closeOrReopen(selectedStall()));
+        deleteButton.addActionListener(e -> deleteStall(selectedStall()));
+        productsButton.addActionListener(e ->
+                app.open(new ProductScreen(app, vendorId, selectedStall().getStallId())));
+        backButton.addActionListener(e -> app.back());
+        // The buttons follow the selected stall
+        table.getSelectionModel().addListSelectionListener(e -> updateButtons());
+
+        add(UiUtil.row(UiUtil.title("My Stalls")), BorderLayout.NORTH);
+        add(new JScrollPane(table), BorderLayout.CENTER);
+        add(UiUtil.row(addButton, editButton, closeButton, deleteButton, productsButton, backButton, deleteHint),
+                BorderLayout.SOUTH);
     }
 
-    public void run() {
-        while (true) {
+    @Override
+    public void refresh() {
+        int selected = table.getSelectedRow();
+        run(() -> {
+            stalls = stallDAO.findByVendor(conn(), vendorId);
+            model.setRowCount(0);
+            for (Stall s : stalls) {
+                model.addRow(new Object[]{s.getStallName(), s.getStallAddress(), hours(s),
+                        s.isActive() ? "Open" : "Closed", s.getProductCount(), s.getOpenOrderCount()});
+            }
+        });
+        // Keep the same row selected after the list is read again
+        if (selected >= 0 && selected < model.getRowCount()) {
+            table.setRowSelectionInterval(selected, selected);
+        }
+        updateButtons();
+    }
+
+    private Stall selectedStall() {
+        int row = table.getSelectedRow();
+        return row < 0 ? null : stalls.get(row);
+    }
+
+    private void updateButtons() {
+        Stall stall = selectedStall();
+        editButton.setEnabled(stall != null);
+        closeButton.setEnabled(stall != null);
+        productsButton.setEnabled(stall != null);
+        closeButton.setText(stall != null && !stall.isActive() ? "Reopen Stall" : "Close Stall");
+        // A stall can be deleted only when it has no products and no orders
+        boolean canDelete = stall != null && stall.getProductCount() == 0 && stall.getOrderCount() == 0;
+        deleteButton.setEnabled(canDelete);
+        deleteHint.setText(stall != null && !canDelete ? "Delete: the stall has products or orders. Close the stall instead." : " ");
+    }
+
+    private void addStall() {
+        JTextField nameField = new JTextField(25);
+        JTextField addressField = new JTextField(25);
+        JComboBox<LocalTime> openBox = new JComboBox<>();
+        JComboBox<LocalTime> closeBox = new JComboBox<>();
+        UiUtil.fillTimes(openBox, LocalTime.MIN, LocalTime.of(23, 30));
+        UiUtil.fillTimes(closeBox, LocalTime.MIN, LocalTime.of(23, 30));
+        openBox.setSelectedItem(LocalTime.of(8, 0));
+        closeBox.setSelectedItem(LocalTime.of(18, 0));
+
+        // The form opens again until the stall is saved or the vendor presses Cancel
+        while (showStallForm("Add Stall", nameField, addressField, openBox, closeBox)) {
+            String name = nameField.getText().trim();
+            String address = addressField.getText().trim();
+            LocalTime open = (LocalTime) openBox.getSelectedItem();
+            LocalTime close = (LocalTime) closeBox.getSelectedItem();
             try {
-                List<Stall> stalls = stallDAO.findByVendor(conn, vendorId);
-                ConsoleUtil.printHeader("My Stalls  [UI-11 Stall Management]");
-                printStalls(stalls);
-                System.out.println("[1] Add Stall");
-                System.out.println("[2] Select a Stall");
-                System.out.println("[0] Back");
-
-                String choice = ConsoleUtil.readLine("Choose: ");
-                switch (choice) {
-                    case "1" -> addStall();
-                    case "2" -> {
-                        int stallId = ConsoleUtil.readInt("Stall ID (0 = back): ", 0, Integer.MAX_VALUE);
-                        if (stallId != 0) {
-                            showStall(stallId);
-                        }
-                    }
-                    case "0" -> {
-                        return;
-                    }
-                    default -> System.out.println("Invalid option.");
-                }
-            } catch (SQLException e) {
-                ConsoleUtil.showError(e);
-            }
-        }
-    }
-
-    private void printStalls(List<Stall> stalls) {
-        if (stalls.isEmpty()) {
-            System.out.println("You have no stalls yet.");
-            return;
-        }
-        System.out.printf("%-5s %-30s %-13s %-8s %9s %12s%n", "ID", "Stall", "Hours", "Status", "Products", "Open Orders");
-        for (Stall s : stalls) {
-            System.out.printf("%-5d %-30s %-13s %-8s %9d %12d%n", s.getStallId(), s.getStallName(), hours(s),
-                    s.isActive() ? "[Open]" : "[Closed]", s.getProductCount(), s.getOpenOrderCount());
-            System.out.println("      " + s.getStallAddress());
-        }
-    }
-
-    // Shows one stall with only the actions allowed for it
-    private void showStall(int stallId) throws SQLException {
-        while (true) {
-            Stall stall = findOwnStall(stallId);
-            if (stall == null) {
-                System.out.println(">> Stall " + stallId + " is not one of your stalls.");
-                return;
-            }
-            boolean canDelete = stall.getProductCount() == 0 && stall.getOrderCount() == 0;
-
-            ConsoleUtil.printHeader(stall.getStallName() + "  [UI-11]");
-            System.out.println("Address     : " + stall.getStallAddress());
-            System.out.println("Hours       : " + hours(stall));
-            System.out.println("Status      : " + (stall.isActive() ? "Open" : "Closed"));
-            System.out.println("Products    : " + stall.getProductCount());
-            System.out.println("Open orders : " + stall.getOpenOrderCount());
-            System.out.println("[1] Edit");
-            System.out.println(stall.isActive() ? "[2] Close Stall" : "[2] Reopen Stall");
-            if (canDelete) {
-                System.out.println("[3] Delete");
-            } else {
-                System.out.println("[-] Delete  (disabled: Close the stall instead.)");
-            }
-            System.out.println("[4] View Products");
-            System.out.println("[0] Back");
-
-            String choice = ConsoleUtil.readLine("Choose: ");
-            try {
-                if (choice.equals("1")) {
-                    editStall(stall);
-                } else if (choice.equals("2")) {
-                    closeOrReopen(stall);
-                } else if (choice.equals("3") && canDelete) {
-                    if (ConsoleUtil.confirm("Delete " + stall.getStallName() + " permanently?")) {
-                        stallDAO.delete(conn, stallId, vendorId);
-                        System.out.println(">> Stall deleted.");
-                        return;
-                    }
-                } else if (choice.equals("4")) {
-                    new ProductScreen(conn, vendorId).run(stallId);
-                } else if (choice.equals("0")) {
+                String problem = checkStall(name, address, open, close, 0);
+                if (problem == null) {
+                    stallDAO.add(conn(), vendorId, name, address, open, close);
+                    UiUtil.showMessage(this, "Stall added. It is open and ready for products.");
+                    refresh();
                     return;
-                } else {
-                    System.out.println("Invalid option.");
                 }
+                UiUtil.showWarning(this, problem);
             } catch (SQLException e) {
-                ConsoleUtil.showError(e);
+                UiUtil.showError(this, e);
             }
         }
     }
 
-    private void addStall() throws SQLException {
-        System.out.println("-- Add Stall --");
-        String name = ConsoleUtil.readRequired("Stall Name: ");
-        while (stallDAO.isNameTaken(conn, name, 0)) {
-            System.out.println("A stall with this name already exists.");
-            name = ConsoleUtil.readRequired("Stall Name: ");
-        }
-        String address = ConsoleUtil.readRequired("Address: ");
-        LocalTime open = ConsoleUtil.readTime("Opening time", null);
-        LocalTime close = ConsoleUtil.readTime("Closing time", null);
-        while (!close.isAfter(open)) {
-            System.out.println("The closing time must be after the opening time.");
-            close = ConsoleUtil.readTime("Closing time", null);
-        }
-        if (ConsoleUtil.confirm("Add this stall?")) {
-            stallDAO.add(conn, vendorId, name, address, open, close);
-            System.out.println(">> Stall added. It is open and ready for products.");
-        }
-    }
+    private void editStall(Stall stall) {
+        JTextField nameField = new JTextField(stall.getStallName(), 25);
+        JTextField addressField = new JTextField(stall.getStallAddress(), 25);
+        JComboBox<LocalTime> openBox = new JComboBox<>();
+        JComboBox<LocalTime> closeBox = new JComboBox<>();
+        UiUtil.fillTimes(openBox, LocalTime.MIN, LocalTime.of(23, 30));
+        UiUtil.fillTimes(closeBox, LocalTime.MIN, LocalTime.of(23, 30));
+        openBox.setSelectedItem(stall.getOpenTime());
+        closeBox.setSelectedItem(stall.getCloseTime());
 
-    private void editStall(Stall stall) throws SQLException {
-        System.out.println("Press Enter to keep a value.");
-        String name = ConsoleUtil.readText("Stall Name", stall.getStallName());
-        while (stallDAO.isNameTaken(conn, name, stall.getStallId())) {
-            System.out.println("A stall with this name already exists.");
-            name = ConsoleUtil.readText("Stall Name", stall.getStallName());
-        }
-        String address = ConsoleUtil.readText("Address", stall.getStallAddress());
-        LocalTime open = ConsoleUtil.readTime("Opening time", stall.getOpenTime());
-        LocalTime close = ConsoleUtil.readTime("Closing time", stall.getCloseTime());
-        while (!close.isAfter(open)) {
-            System.out.println("The closing time must be after the opening time.");
-            close = ConsoleUtil.readTime("Closing time", stall.getCloseTime());
-        }
-
-        // New hours are refused if an open order's pick-up falls outside them
-        List<OrderSummary> outside = orderDAO.findOpenOrdersOutsideHours(conn, stall.getStallId(), open, close);
-        if (!outside.isEmpty()) {
-            System.out.println(">> These open orders have a pick-up outside the new hours:");
-            for (OrderSummary o : outside) {
-                System.out.println("   Order #" + o.getPreorderId() + "  pick-up " + ConsoleUtil.format(o.getPickupDateTime())
-                        + "  " + o.getCustomerName());
+        while (showStallForm("Edit Stall", nameField, addressField, openBox, closeBox)) {
+            String name = nameField.getText().trim();
+            String address = addressField.getText().trim();
+            LocalTime open = (LocalTime) openBox.getSelectedItem();
+            LocalTime close = (LocalTime) closeBox.getSelectedItem();
+            try {
+                String problem = checkStall(name, address, open, close, stall.getStallId());
+                if (problem == null) {
+                    problem = checkOpenOrders(stall, open, close);
+                }
+                if (problem == null) {
+                    stallDAO.update(conn(), stall.getStallId(), vendorId, name, address, open, close);
+                    UiUtil.showMessage(this, "Stall saved.");
+                    refresh();
+                    return;
+                }
+                UiUtil.showWarning(this, problem);
+            } catch (SQLException e) {
+                UiUtil.showError(this, e);
             }
-            System.out.println(">> The hours were not changed.");
-            return;
-        }
-        if (ConsoleUtil.confirm("Save changes?")) {
-            stallDAO.update(conn, stall.getStallId(), vendorId, name, address, open, close);
-            System.out.println(">> Stall saved.");
         }
     }
 
-    private void closeOrReopen(Stall stall) throws SQLException {
-        if (!stall.isActive()) {
-            stallDAO.reopen(conn, stall.getStallId(), vendorId);
-            System.out.println(">> Stall reopened. Its active products are back in the catalog.");
-            return;
+    // New hours are refused if an open order's pick-up falls outside them
+    private String checkOpenOrders(Stall stall, LocalTime open, LocalTime close) throws SQLException {
+        List<OrderSummary> outside = orderDAO.findOpenOrdersOutsideHours(conn(), stall.getStallId(), open, close);
+        if (outside.isEmpty()) {
+            return null;
         }
-        if (stall.getOpenOrderCount() > 0) {
-            System.out.println(">> This stall has " + stall.getOpenOrderCount()
-                    + " open order(s). Complete or cancel them before closing the stall.");
-            return;
+        StringBuilder text = new StringBuilder("These open orders have a pick-up outside the new hours:\n");
+        for (OrderSummary o : outside) {
+            text.append("Order #").append(o.getPreorderId()).append("  pick-up ")
+                    .append(UiUtil.format(o.getPickupDateTime())).append("  ")
+                    .append(o.getCustomerName()).append("\n");
         }
-        if (!ConsoleUtil.confirm("Close " + stall.getStallName() + "? All its products will be hidden from the catalog.")) {
-            return;
-        }
-        if (stallDAO.close(conn, stall.getStallId(), vendorId)) {
-            System.out.println(">> Stall closed.");
-        } else {
-            System.out.println(">> The stall could not be closed because it has open orders.");
-        }
+        return text + "The hours were not changed.";
     }
 
-    private Stall findOwnStall(int stallId) throws SQLException {
-        for (Stall s : stallDAO.findByVendor(conn, vendorId)) {
-            if (s.getStallId() == stallId) {
-                return s;
-            }
+    // Returns true when the vendor pressed OK
+    private boolean showStallForm(String title, JTextField nameField, JTextField addressField,
+                                  JComboBox<LocalTime> openBox, JComboBox<LocalTime> closeBox) {
+        return JOptionPane.showConfirmDialog(this,
+                UiUtil.form("Stall Name", nameField, "Address", addressField,
+                        "Opening time", openBox, "Closing time", closeBox),
+                title, JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) == JOptionPane.OK_OPTION;
+    }
+
+    // Returns the problem with the stall form, or null when it can be saved
+    private String checkStall(String name, String address, LocalTime open, LocalTime close, int stallId)
+            throws SQLException {
+        if (name.isEmpty() || address.isEmpty()) {
+            return "The stall name and address are required.";
+        }
+        if (!close.isAfter(open)) {
+            return "The closing time must be after the opening time.";
+        }
+        if (stallDAO.isNameTaken(conn(), name, stallId)) {
+            return "A stall with this name already exists.";
         }
         return null;
     }
 
+    private void closeOrReopen(Stall stall) {
+        run(() -> {
+            if (!stall.isActive()) {
+                stallDAO.reopen(conn(), stall.getStallId(), vendorId);
+                UiUtil.showMessage(this, "Stall reopened. Its active products are back in the catalog.");
+            } else if (stall.getOpenOrderCount() > 0) {
+                UiUtil.showWarning(this, "This stall has " + stall.getOpenOrderCount()
+                        + " open order(s). Complete or cancel them before closing the stall.");
+            } else if (UiUtil.confirm(this, "Close " + stall.getStallName()
+                    + "? All its products will be hidden from the catalog.")) {
+                if (stallDAO.close(conn(), stall.getStallId(), vendorId)) {
+                    UiUtil.showMessage(this, "Stall closed.");
+                } else {
+                    UiUtil.showWarning(this, "The stall could not be closed because it has open orders.");
+                }
+            }
+            refresh();
+        });
+    }
+
+    private void deleteStall(Stall stall) {
+        if (!UiUtil.confirm(this, "Delete " + stall.getStallName() + " permanently?")) {
+            return;
+        }
+        run(() -> {
+            stallDAO.delete(conn(), stall.getStallId(), vendorId);
+            UiUtil.showMessage(this, "Stall deleted.");
+            refresh();
+        });
+    }
+
     private String hours(Stall stall) {
-        return ConsoleUtil.format(stall.getOpenTime()) + " - " + ConsoleUtil.format(stall.getCloseTime());
+        return UiUtil.format(stall.getOpenTime()) + " - " + UiUtil.format(stall.getCloseTime());
     }
 }

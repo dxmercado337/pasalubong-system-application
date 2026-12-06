@@ -5,254 +5,268 @@ import bigherosix.pasalubong.dao.StallDAO;
 import bigherosix.pasalubong.model.Category;
 import bigherosix.pasalubong.model.Product;
 import bigherosix.pasalubong.model.Stall;
-import bigherosix.pasalubong.util.ConsoleUtil;
+import bigherosix.pasalubong.util.Validator;
+import java.awt.BorderLayout;
 import java.math.BigDecimal;
-import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.table.DefaultTableModel;
 
-// Product Management (UI-12)
-public class ProductScreen {
+// UI-12: Product Management
+public class ProductScreen extends Screen {
 
-    private final Connection conn;
     private final int vendorId;
     private final ProductDAO productDAO = new ProductDAO();
     private final StallDAO stallDAO = new StallDAO();
 
-    // Filters; null means "any"
-    private Integer stallId;
-    private Boolean active;
+    private final JComboBox<String> stallBox = new JComboBox<>();
+    private final JComboBox<String> statusBox = new JComboBox<>(new String[]{UiUtil.ANY, "Active", "Inactive"});
+    private final DefaultTableModel model = UiUtil.tableModel("Product", "Price", "Category", "Stall", "Status");
+    private final JTable table = UiUtil.table(model);
+    private final JButton editButton = new JButton("Edit");
+    private final JButton activeButton = new JButton("Deactivate");
+    private final JButton deleteButton = new JButton("Delete");
+    private final JLabel deleteHint = UiUtil.hint(" ");
 
-    public ProductScreen(Connection conn, int vendorId) {
-        this.conn = conn;
-        this.vendorId = vendorId;
-    }
+    private List<Stall> stalls = new ArrayList<>();
+    private List<Category> categories = new ArrayList<>();
+    private List<Product> products = new ArrayList<>();
 
     // stallFilter is set when opened from a stall (UI-11), or null from the Vendor Home
-    public void run(Integer stallFilter) {
-        stallId = stallFilter;
-        while (true) {
-            try {
-                List<Product> products = productDAO.findByVendor(conn, vendorId, stallId, active);
-                ConsoleUtil.printHeader("My Products  [UI-12 Product Management]");
-                System.out.println("Filters: " + describeFilters());
-                printProducts(products);
-                System.out.println("[1] Add Product");
-                System.out.println("[2] Select a Product");
-                System.out.println("[3] Filter Products");
-                System.out.println("[4] Clear Filters");
-                System.out.println("[0] Back");
+    public ProductScreen(MainApp app, int vendorId, Integer stallFilter) {
+        super(app);
+        this.vendorId = vendorId;
 
-                String choice = ConsoleUtil.readLine("Choose: ");
-                switch (choice) {
-                    case "1" -> addProduct();
-                    case "2" -> {
-                        int productId = ConsoleUtil.readInt("Product ID (0 = back): ", 0, Integer.MAX_VALUE);
-                        if (productId != 0) {
-                            showProduct(productId);
-                        }
-                    }
-                    case "3" -> setFilters();
-                    case "4" -> {
-                        stallId = null;
-                        active = null;
-                    }
-                    case "0" -> {
-                        return;
-                    }
-                    default -> System.out.println("Invalid option.");
-                }
-            } catch (SQLException e) {
-                ConsoleUtil.showError(e);
+        run(() -> {
+            stalls = stallDAO.findByVendor(conn(), vendorId);
+            categories = productDAO.findCategories(conn());
+        });
+        stallBox.addItem(UiUtil.ANY);
+        for (Stall s : stalls) {
+            stallBox.addItem(s.getStallName());
+            if (stallFilter != null && s.getStallId() == stallFilter) {
+                stallBox.setSelectedItem(s.getStallName());
             }
         }
+
+        JButton addButton = new JButton("Add Product");
+        JButton backButton = new JButton("Back");
+        stallBox.addActionListener(e -> applyFilter());
+        statusBox.addActionListener(e -> applyFilter());
+        addButton.addActionListener(e -> addProduct());
+        editButton.addActionListener(e -> editProduct(selectedProduct()));
+        activeButton.addActionListener(e -> activateOrDeactivate(selectedProduct()));
+        deleteButton.addActionListener(e -> deleteProduct(selectedProduct()));
+        backButton.addActionListener(e -> app.back());
+        table.getSelectionModel().addListSelectionListener(e -> updateButtons());
+
+        JPanel top = new JPanel();
+        top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
+        top.add(UiUtil.row(UiUtil.title("My Products")));
+        top.add(UiUtil.row(new JLabel("Stall"), stallBox, new JLabel("Status"), statusBox));
+        add(top, BorderLayout.NORTH);
+        add(new JScrollPane(table), BorderLayout.CENTER);
+        add(UiUtil.row(addButton, editButton, activeButton, deleteButton, backButton, deleteHint), BorderLayout.SOUTH);
     }
 
-    private void printProducts(List<Product> products) {
-        if (products.isEmpty()) {
-            System.out.println("No products found.");
-            return;
+    @Override
+    public void refresh() {
+        // Index 0 of each filter is "Any"
+        Integer stallId = stallBox.getSelectedIndex() > 0 ? stalls.get(stallBox.getSelectedIndex() - 1).getStallId() : null;
+        Boolean active = statusBox.getSelectedIndex() > 0 ? statusBox.getSelectedIndex() == 1 : null;
+        int selected = table.getSelectedRow();
+        run(() -> {
+            products = productDAO.findByVendor(conn(), vendorId, stallId, active);
+            model.setRowCount(0);
+            for (Product p : products) {
+                model.addRow(new Object[]{p.getProductName(), UiUtil.peso(p.getUnitPrice()), p.getCategoryName(),
+                        p.getStallName(), p.isActive() ? "Active" : "Inactive"});
+            }
+        });
+        // Keep the same row selected after the list is read again
+        if (selected >= 0 && selected < model.getRowCount()) {
+            table.setRowSelectionInterval(selected, selected);
         }
-        System.out.printf("%-5s %-40s %12s  %-18s %-28s %s%n", "ID", "Product", "Price", "Category", "Stall", "Status");
-        for (Product p : products) {
-            System.out.printf("%-5d %-40s %12s  %-18s %-28s %s%n", p.getProductId(), p.getProductName(),
-                    ConsoleUtil.peso(p.getUnitPrice()), p.getCategoryName(), p.getStallName(),
-                    p.isActive() ? "[Active]" : "[Inactive]");
-        }
+        updateButtons();
     }
 
-    private String describeFilters() throws SQLException {
-        String text = "";
-        if (stallId != null) {
-            Stall stall = stallDAO.findById(conn, stallId);
-            text += "stall " + stall.getStallName() + "; ";
-        }
-        if (active != null) {
-            text += (active ? "active" : "inactive") + " only; ";
-        }
-        return text.isEmpty() ? "none" : text;
+    // A new filter shows a different list, so nothing stays selected
+    private void applyFilter() {
+        table.clearSelection();
+        refresh();
     }
 
-    private void setFilters() throws SQLException {
-        Stall stall = chooseStall(stallDAO.findByVendor(conn, vendorId), true);
-        stallId = stall == null ? null : stall.getStallId();
-        String status = ConsoleUtil.chooseOption("Status:", new String[]{"Active", "Inactive"}, true);
-        active = status == null ? null : status.equals("Active");
+    private Product selectedProduct() {
+        int row = table.getSelectedRow();
+        return row < 0 ? null : products.get(row);
+    }
+
+    private void updateButtons() {
+        Product product = selectedProduct();
+        editButton.setEnabled(product != null);
+        activeButton.setEnabled(product != null);
+        activeButton.setText(product != null && !product.isActive() ? "Activate" : "Deactivate");
+        deleteButton.setEnabled(false);
+        deleteHint.setText(" ");
+        if (product != null) {
+            // A product can be deleted only if it was never ordered
+            run(() -> {
+                boolean canDelete = !productDAO.wasOrdered(conn(), product.getProductId());
+                deleteButton.setEnabled(canDelete);
+                if (!canDelete) {
+                    deleteHint.setText("Delete: this product was ordered before. Deactivate it instead.");
+                }
+            });
+        }
     }
 
     // Products can only be added to the vendor's own open stalls
-    private void addProduct() throws SQLException {
+    private void addProduct() {
         List<Stall> openStalls = new ArrayList<>();
-        for (Stall s : stallDAO.findByVendor(conn, vendorId)) {
+        for (Stall s : stalls) {
             if (s.isActive()) {
                 openStalls.add(s);
             }
         }
         if (openStalls.isEmpty()) {
-            System.out.println(">> You have no open stall. Add or reopen a stall first.");
+            UiUtil.showWarning(this, "You have no open stall. Add or reopen a stall first.");
             return;
         }
-        System.out.println("-- Add Product --");
-        Stall stall = chooseStall(openStalls, false);
-        String name = ConsoleUtil.readRequired("Product Name: ");
-        while (productDAO.isNameTaken(conn, stall.getStallId(), name, 0)) {
-            System.out.println("This stall already has a product with this name.");
-            name = ConsoleUtil.readRequired("Product Name: ");
+        JComboBox<String> stallChoice = new JComboBox<>();
+        for (Stall s : openStalls) {
+            stallChoice.addItem(s.getStallName());
         }
-        BigDecimal price = ConsoleUtil.readPrice("Unit Price", null);
-        Category category = chooseCategory(null);
-        if (ConsoleUtil.confirm("Add " + name + " for " + ConsoleUtil.peso(price) + " to " + stall.getStallName() + "?")) {
-            productDAO.add(conn, stall.getStallId(), name, price, category.getCategoryId());
-            System.out.println(">> Product added. It is active in the catalog.");
-        }
-    }
+        JTextField nameField = new JTextField(25);
+        JTextField priceField = new JTextField(10);
+        JComboBox<String> categoryBox = categoryBox(null);
 
-    // Shows one product with only the actions allowed for it
-    private void showProduct(int productId) throws SQLException {
-        while (true) {
-            Product product = findOwnProduct(productId);
-            if (product == null) {
-                System.out.println(">> Product " + productId + " is not one of your products.");
-                return;
-            }
-            boolean canDelete = !productDAO.wasOrdered(conn, productId);
-
-            ConsoleUtil.printHeader(product.getProductName() + "  [UI-12]");
-            System.out.println("Price    : " + ConsoleUtil.peso(product.getUnitPrice()));
-            System.out.println("Category : " + product.getCategoryName());
-            System.out.println("Stall    : " + product.getStallName());
-            System.out.println("Status   : " + (product.isActive() ? "Active" : "Inactive"));
-            System.out.println("[1] Edit");
-            System.out.println(product.isActive() ? "[2] Deactivate" : "[2] Activate");
-            if (canDelete) {
-                System.out.println("[3] Delete");
-            } else {
-                System.out.println("[-] Delete  (disabled: this product was ordered before. Deactivate it instead.)");
-            }
-            System.out.println("[0] Back");
-
-            String choice = ConsoleUtil.readLine("Choose: ");
+        while (JOptionPane.showConfirmDialog(this,
+                UiUtil.form("Stall", stallChoice, "Product Name", nameField, "Unit Price", priceField,
+                        "Category", categoryBox),
+                "Add Product", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) == JOptionPane.OK_OPTION) {
+            Stall stall = openStalls.get(stallChoice.getSelectedIndex());
+            String name = nameField.getText().trim();
+            BigDecimal price = readPrice(priceField);
+            Category category = categories.get(categoryBox.getSelectedIndex());
             try {
-                if (choice.equals("1")) {
-                    editProduct(product);
-                } else if (choice.equals("2")) {
-                    activateOrDeactivate(product);
-                } else if (choice.equals("3") && canDelete) {
-                    if (ConsoleUtil.confirm("Delete " + product.getProductName() + " permanently?")) {
-                        productDAO.delete(conn, productId, vendorId);
-                        System.out.println(">> Product deleted.");
-                        return;
-                    }
-                } else if (choice.equals("0")) {
+                String problem = checkProduct(stall.getStallId(), name, price, 0);
+                if (problem == null) {
+                    productDAO.add(conn(), stall.getStallId(), name, price, category.getCategoryId());
+                    UiUtil.showMessage(this, "Product added. It is active in the catalog.");
+                    refresh();
                     return;
-                } else {
-                    System.out.println("Invalid option.");
                 }
+                UiUtil.showWarning(this, problem);
             } catch (SQLException e) {
-                ConsoleUtil.showError(e);
+                UiUtil.showError(this, e);
             }
         }
     }
 
-    private void editProduct(Product product) throws SQLException {
-        System.out.println("Press Enter to keep a value.");
-        String name = ConsoleUtil.readText("Product Name", product.getProductName());
-        while (productDAO.isNameTaken(conn, product.getStallId(), name, product.getProductId())) {
-            System.out.println("This stall already has a product with this name.");
-            name = ConsoleUtil.readText("Product Name", product.getProductName());
-        }
-        BigDecimal price = ConsoleUtil.readPrice("Unit Price", product.getUnitPrice());
-        Category category = chooseCategory(product.getCategoryName());
-        if (!ConsoleUtil.confirm("Save changes?")) {
-            return;
-        }
-        productDAO.update(conn, product.getProductId(), vendorId, name, price, category.getCategoryId());
-        System.out.println(">> Product saved.");
-        if (price.compareTo(product.getUnitPrice()) != 0) {
-            System.out.println(">> The new price applies to new orders only; existing orders keep their price.");
+    private void editProduct(Product product) {
+        JTextField nameField = new JTextField(product.getProductName(), 25);
+        JTextField priceField = new JTextField(product.getUnitPrice().toPlainString(), 10);
+        JComboBox<String> categoryBox = categoryBox(product.getCategoryName());
+
+        while (JOptionPane.showConfirmDialog(this,
+                UiUtil.form("Stall", new JLabel(product.getStallName()), "Product Name", nameField,
+                        "Unit Price", priceField, "Category", categoryBox),
+                "Edit Product", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) == JOptionPane.OK_OPTION) {
+            String name = nameField.getText().trim();
+            BigDecimal price = readPrice(priceField);
+            Category category = categories.get(categoryBox.getSelectedIndex());
+            try {
+                String problem = checkProduct(product.getStallId(), name, price, product.getProductId());
+                if (problem == null) {
+                    productDAO.update(conn(), product.getProductId(), vendorId, name, price, category.getCategoryId());
+                    String message = "Product saved.";
+                    if (price.compareTo(product.getUnitPrice()) != 0) {
+                        message += "\nThe new price applies to new orders only; existing orders keep their price.";
+                    }
+                    UiUtil.showMessage(this, message);
+                    refresh();
+                    return;
+                }
+                UiUtil.showWarning(this, problem);
+            } catch (SQLException e) {
+                UiUtil.showError(this, e);
+            }
         }
     }
 
-    private void activateOrDeactivate(Product product) throws SQLException {
-        if (!product.isActive()) {
-            productDAO.setActive(conn, product.getProductId(), vendorId, true);
-            System.out.println(">> Product activated.");
-            return;
-        }
-        int openOrders = productDAO.countOpenOrdersWith(conn, product.getProductId());
-        if (openOrders > 0) {
-            System.out.println(">> " + openOrders + " open order(s) contain this product. They must still be filled.");
-        }
-        if (ConsoleUtil.confirm("Deactivate " + product.getProductName() + "? It will be removed from the catalog.")) {
-            productDAO.setActive(conn, product.getProductId(), vendorId, false);
-            System.out.println(">> Product deactivated.");
-        }
-    }
-
-    // currentName = null means a choice is required; otherwise Enter keeps the current category
-    private Category chooseCategory(String currentName) throws SQLException {
-        List<Category> categories = productDAO.findCategories(conn);
-        String[] names = new String[categories.size()];
-        for (int i = 0; i < categories.size(); i++) {
-            names[i] = categories.get(i).getCategoryName();
-        }
-        String title = currentName == null ? "Category:" : "Category [" + currentName + "]:";
-        String chosen = ConsoleUtil.chooseOption(title, names, currentName != null);
-        if (chosen == null) {
-            chosen = currentName;
-        }
+    private JComboBox<String> categoryBox(String selected) {
+        JComboBox<String> box = new JComboBox<>();
         for (Category c : categories) {
-            if (c.getCategoryName().equals(chosen)) {
-                return c;
-            }
+            box.addItem(c.getCategoryName());
         }
-        return null;
+        if (selected != null) {
+            box.setSelectedItem(selected);
+        }
+        return box;
     }
 
-    private Stall chooseStall(List<Stall> stalls, boolean allowBlank) {
-        if (stalls.isEmpty()) {
+    // Returns null when the text is not a number
+    private BigDecimal readPrice(JTextField field) {
+        try {
+            return new BigDecimal(field.getText().trim());
+        } catch (NumberFormatException e) {
             return null;
         }
-        String[] names = new String[stalls.size()];
-        for (int i = 0; i < stalls.size(); i++) {
-            names[i] = stalls.get(i).getStallName();
+    }
+
+    // Returns the problem with the product form, or null when it can be saved
+    private String checkProduct(int stallId, String name, BigDecimal price, int productId) throws SQLException {
+        if (name.isEmpty()) {
+            return "The product name is required.";
         }
-        String chosen = ConsoleUtil.chooseOption("Stall:", names, allowBlank);
-        for (Stall s : stalls) {
-            if (s.getStallName().equals(chosen)) {
-                return s;
-            }
+        if (price == null || !Validator.isValidPrice(price)) {
+            return "Enter a price above 0 with at most 2 decimals, for example 150.00.";
+        }
+        if (productDAO.isNameTaken(conn(), stallId, name, productId)) {
+            return "This stall already has a product with this name.";
         }
         return null;
     }
 
-    private Product findOwnProduct(int productId) throws SQLException {
-        for (Product p : productDAO.findByVendor(conn, vendorId, null, null)) {
-            if (p.getProductId() == productId) {
-                return p;
+    private void activateOrDeactivate(Product product) {
+        run(() -> {
+            if (!product.isActive()) {
+                productDAO.setActive(conn(), product.getProductId(), vendorId, true);
+                UiUtil.showMessage(this, "Product activated.");
+                refresh();
+                return;
             }
+            String question = "Deactivate " + product.getProductName() + "? It will be removed from the catalog.";
+            int openOrders = productDAO.countOpenOrdersWith(conn(), product.getProductId());
+            if (openOrders > 0) {
+                question = openOrders + " open order(s) contain this product. They must still be filled.\n" + question;
+            }
+            if (UiUtil.confirm(this, question)) {
+                productDAO.setActive(conn(), product.getProductId(), vendorId, false);
+                UiUtil.showMessage(this, "Product deactivated.");
+                refresh();
+            }
+        });
+    }
+
+    private void deleteProduct(Product product) {
+        if (!UiUtil.confirm(this, "Delete " + product.getProductName() + " permanently?")) {
+            return;
         }
-        return null;
+        run(() -> {
+            productDAO.delete(conn(), product.getProductId(), vendorId);
+            UiUtil.showMessage(this, "Product deleted.");
+            refresh();
+        });
     }
 }

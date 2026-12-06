@@ -1,18 +1,19 @@
 package bigherosix.pasalubong.ui;
 
 import bigherosix.pasalubong.config.DBConnection;
-import bigherosix.pasalubong.dao.CustomerDAO;
-import bigherosix.pasalubong.dao.VendorDAO;
-import bigherosix.pasalubong.model.Customer;
-import bigherosix.pasalubong.model.Vendor;
-import bigherosix.pasalubong.util.ConsoleUtil;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.sql.Connection;
 import java.sql.SQLException;
-import java.sql.SQLIntegrityConstraintViolationException;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import javax.swing.JFrame;
+import javax.swing.JOptionPane;
+import javax.swing.SwingUtilities;
 
 /**
  * PA-Salubong: Online Pasalubong Pre-Order System.
- * Everyone starts here, at the Main Portal & Login (UI-01) and Registration (UI-02).
+ * Opens the app window and moves between the screens; everyone starts at the Main Portal (UI-01).
  *
  * @author Kaile Chemf Corpuz
  * @author Lance Derick Hsia
@@ -24,116 +25,82 @@ import java.sql.SQLIntegrityConstraintViolationException;
 public class MainApp {
 
     private final Connection conn;
-    private final CustomerDAO customerDAO = new CustomerDAO();
-    private final VendorDAO vendorDAO = new VendorDAO();
+    private final JFrame frame = new JFrame("PA-Salubong: Online Pasalubong Pre-Order");
+    // Screens the user came from, so Back can return to them
+    private final Deque<Screen> history = new ArrayDeque<>();
+    private Screen current;
 
     public MainApp(Connection conn) {
         this.conn = conn;
     }
 
     public static void main(String[] args) {
-        try (Connection conn = DBConnection.getConnection()) {
-            new MainApp(conn).run();
-        } catch (SQLException e) {
-            System.out.println("Cannot connect to the database: " + e.getMessage());
-        }
-    }
-
-    // UI-01: Main Portal & Login
-    private void run() {
-        while (true) {
-            ConsoleUtil.printHeader("PA-SALUBONG  |  Online Pasalubong Pre-Order  [UI-01 Main Portal]");
-            System.out.println("[1] Log In as Customer");
-            System.out.println("[2] Log In as Vendor");
-            System.out.println("[3] Create an Account");
-            System.out.println("[0] Exit");
-            String choice = ConsoleUtil.readLine("Choose: ");
-            try {
-                switch (choice) {
-                    case "1" -> logIn(false);
-                    case "2" -> logIn(true);
-                    case "3" -> register();
-                    case "0" -> {
-                        System.out.println("Thank you for using PA-Salubong!");
-                        return;
-                    }
-                    default -> System.out.println("Invalid option.");
-                }
-            } catch (SQLException e) {
-                ConsoleUtil.showError(e);
-            }
-        }
-    }
-
-    private void logIn(boolean asVendor) throws SQLException {
-        System.out.println(asVendor ? "-- Vendor Log In --" : "-- Customer Log In --");
-        String email = ConsoleUtil.readLine("Email: ");
-        String password = ConsoleUtil.readPassword("Password: ");
-        if (email.isEmpty() || password.isEmpty()) {
-            System.out.println(">> Enter both your email and password to log in.");
-            return;
-        }
-        // The same message for a wrong email or a wrong password, so registered emails are not revealed
-        if (asVendor) {
-            Vendor vendor = vendorDAO.logIn(conn, email, password);
-            if (vendor == null) {
-                System.out.println(">> Incorrect email or password.");
-            } else {
-                new VendorApp(conn, vendor).run();
-            }
-        } else {
-            Customer customer = customerDAO.logIn(conn, email, password);
-            if (customer == null) {
-                System.out.println(">> Incorrect email or password.");
-            } else {
-                new CustomerApp(conn, customer).run();
-            }
-        }
-    }
-
-    // UI-02: Registration
-    private void register() throws SQLException {
-        ConsoleUtil.printHeader("Create an Account  [UI-02 Registration]");
-        System.out.println("[1] Customer");
-        System.out.println("[2] Vendor");
-        System.out.println("[0] Back");
-        String choice = ConsoleUtil.readLine("Register as: ");
-        if (!choice.equals("1") && !choice.equals("2")) {
-            return;
-        }
-        boolean asVendor = choice.equals("2");
-
-        String name = ConsoleUtil.readRequired(asVendor ? "Owner Name: " : "Full Name: ");
-        String email = ConsoleUtil.readEmail("Email", null);
-        while (asVendor ? vendorDAO.isEmailTaken(conn, email, 0) : customerDAO.isEmailTaken(conn, email, 0)) {
-            System.out.println("This email is already registered.");
-            email = ConsoleUtil.readEmail("Email", null);
-        }
-        String contactNo = ConsoleUtil.readContactNo("Contact Number", null);
-        while (asVendor ? vendorDAO.isContactNoTaken(conn, contactNo, 0)
-                : customerDAO.isContactNoTaken(conn, contactNo, 0)) {
-            System.out.println("This contact number is already registered.");
-            contactNo = ConsoleUtil.readContactNo("Contact Number", null);
-        }
-        String password = ConsoleUtil.readNewPassword();
-
-        if (!ConsoleUtil.confirm("Register this account?")) {
-            return;
-        }
+        Connection conn;
         try {
-            if (asVendor) {
-                vendorDAO.register(conn, name, email, password, contactNo);
-            } else {
-                customerDAO.register(conn, name, email, password, contactNo);
-            }
-        } catch (SQLIntegrityConstraintViolationException e) {
-            // Someone else registered the same email or number a moment ago (UNIQUE constraint)
-            System.out.println(">> That email or contact number is already registered.");
+            conn = DBConnection.getConnection();
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(null, "Cannot connect to the database:\n" + e.getMessage(),
+                    "PA-Salubong", JOptionPane.ERROR_MESSAGE);
             return;
         }
-        System.out.println(">> Account created, please log in.");
-        if (asVendor) {
-            System.out.println(">> You can start selling once the platform approves your application.");
+        SwingUtilities.invokeLater(() -> new MainApp(conn).start());
+    }
+
+    private void start() {
+        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        frame.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                try {
+                    conn.close();
+                } catch (SQLException ignored) {
+                    // the app is closing anyway
+                }
+            }
+        });
+        frame.setSize(1100, 720);
+        frame.setLocationRelativeTo(null);
+        showFirst(new LoginScreen(this, null));
+        frame.setVisible(true);
+    }
+
+    public Connection getConnection() {
+        return conn;
+    }
+
+    // Opens a screen; Back on it returns to the current screen
+    public void open(Screen next) {
+        history.push(current);
+        show(next);
+    }
+
+    // Returns to the previous screen and reloads it
+    public void back() {
+        if (!history.isEmpty()) {
+            show(history.pop());
         }
+    }
+
+    // Goes back to the home screen, then opens a screen from there (used after checkout)
+    public void openFromHome(Screen next) {
+        while (history.size() > 1) {
+            history.pop();
+        }
+        current = history.pop();
+        open(next);
+    }
+
+    // Starts over with no Back history: after logging in, logging out or deleting an account
+    public void showFirst(Screen first) {
+        history.clear();
+        show(first);
+    }
+
+    private void show(Screen screen) {
+        current = screen;
+        screen.refresh();
+        frame.setContentPane(screen);
+        frame.revalidate();
+        frame.repaint();
     }
 }

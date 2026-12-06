@@ -6,8 +6,8 @@ import java.sql.PreparedStatement;
 import java.sql.SQLException;
 
 public class DBConnection {
-    // Database created by BigHeroSixFin.sql on the local MySQL 8.0 server
-    private static final String URL = "jdbc:mysql://localhost:3308/pasalubong";
+    // Database created by BigHeroSixFin.sql on the local MySQL 8 server (WAMP, port 3306)
+    private static final String URL = "jdbc:mysql://localhost:3306/pasalubong";
     private static final String USER = "root";
     private static final String PASSWORD = "";
 

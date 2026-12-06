@@ -36,7 +36,7 @@ public class VendorOrdersScreen extends Screen {
     private final JComboBox<String> methodBox = new JComboBox<>();
     private final JComboBox<String> paymentStatusBox = new JComboBox<>();
     private final DefaultTableModel model = UiUtil.tableModel("Order #", "Pick-up", "Customer", "Stall", "Total",
-            "Status", "Payment");
+            "Status", "Method", "Payment");
     private final JTable table = UiUtil.table(model);
 
     private List<Stall> stalls = new ArrayList<>();
@@ -82,6 +82,9 @@ public class VendorOrdersScreen extends Screen {
         openButton.addActionListener(e -> openSelected());
         backButton.addActionListener(e -> app.back());
         UiUtil.onDoubleClick(table, this::openSelected);
+        // Status badges for the order and its payment
+        UiUtil.badgeColumn(table, 5);
+        UiUtil.badgeColumn(table, 7);
 
         JPanel top = new JPanel();
         top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
@@ -111,7 +114,8 @@ public class VendorOrdersScreen extends Screen {
             for (OrderSummary o : orders) {
                 model.addRow(new Object[]{o.getPreorderId(), UiUtil.format(o.getPickupDateTime()), o.getCustomerName(),
                         o.getStallName(), UiUtil.peso(o.getOrderTotal()), o.getOrderStatus(),
-                        o.getPaymentMethod() == null ? "No payment" : o.getPaymentMethod() + " / " + o.getPaymentStatus()});
+                        o.getPaymentMethod() == null ? "-" : o.getPaymentMethod(),
+                        o.getPaymentStatus() == null ? "No payment" : o.getPaymentStatus()});
             }
         });
     }

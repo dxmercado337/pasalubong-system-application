@@ -29,8 +29,8 @@ public class OrderHistoryScreen extends Screen {
     private final JTextField pickupToField = new JTextField(9);
     private final JComboBox<String> stallBox = new JComboBox<>();
     private final JComboBox<String> paymentStatusBox = new JComboBox<>();
-    private final DefaultTableModel model = UiUtil.tableModel("Order #", "Ordered", "Pick-up", "Stall", "Total",
-            "Status", "Payment");
+    private final DefaultTableModel model = UiUtil.tableModel("Order #", "Pick-up", "Stall", "Total", "Status",
+            "Payment");
     private final JTable table = UiUtil.table(model);
 
     private OrderFilter filter = new OrderFilter();
@@ -69,6 +69,9 @@ public class OrderHistoryScreen extends Screen {
         openButton.addActionListener(e -> openSelected());
         backButton.addActionListener(e -> app.back());
         UiUtil.onDoubleClick(table, this::openSelected);
+        // Status badges for the order and its payment
+        UiUtil.badgeColumn(table, 4);
+        UiUtil.badgeColumn(table, 5);
 
         JPanel top = new JPanel();
         top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
@@ -90,8 +93,8 @@ public class OrderHistoryScreen extends Screen {
             orders = orderDAO.findCustomerOrders(conn(), customerId, filter);
             model.setRowCount(0);
             for (OrderSummary o : orders) {
-                model.addRow(new Object[]{o.getPreorderId(), UiUtil.format(o.getPreorderDateTime()),
-                        UiUtil.format(o.getPickupDateTime()), o.getStallName(), UiUtil.peso(o.getOrderTotal()),
+                model.addRow(new Object[]{o.getPreorderId(), UiUtil.format(o.getPickupDateTime()),
+                        o.getStallName(), UiUtil.peso(o.getOrderTotal()),
                         o.getOrderStatus(), o.getPaymentStatus() == null ? "No payment" : o.getPaymentStatus()});
             }
         });

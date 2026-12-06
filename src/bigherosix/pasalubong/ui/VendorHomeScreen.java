@@ -38,8 +38,11 @@ public class VendorHomeScreen extends Screen {
 
             // Only Verified vendors manage stalls, products and orders (BR-03)
             if (vendor.isVerified()) {
-                JButton todayButton = new JButton("Today's pick-ups: " + orderDAO.countTodayPickups(conn(), vendorId));
-                JButton openButton = new JButton("Open orders: " + orderDAO.countOpenVendorOrders(conn(), vendorId));
+                // Summary cards; selecting a card opens UI-13 with that filter
+                JButton todayButton = UiUtil.card(String.valueOf(orderDAO.countTodayPickups(conn(), vendorId)),
+                        "Today's pick-ups");
+                JButton openButton = UiUtil.card(String.valueOf(orderDAO.countOpenVendorOrders(conn(), vendorId)),
+                        "Open orders");
                 todayButton.addActionListener(e -> app.open(new VendorOrdersScreen(app, vendorId, true)));
                 openButton.addActionListener(e -> app.open(new VendorOrdersScreen(app, vendorId, false)));
                 box.add(UiUtil.row(todayButton, openButton));
@@ -53,9 +56,9 @@ public class VendorHomeScreen extends Screen {
                 box.add(UiUtil.row(stallsButton, productsButton, ordersButton, accountButton, logOutButton));
             } else {
                 if ("Ongoing Verification".equals(vendor.getAccountStatus())) {
-                    box.add(UiUtil.row(new JLabel("Your application is under review.")));
+                    box.add(UiUtil.row(UiUtil.banner("Your application is under review.")));
                 } else {
-                    box.add(UiUtil.row(new JLabel("Your application was not approved.")));
+                    box.add(UiUtil.row(UiUtil.banner("Your application was not approved.")));
                 }
                 box.add(UiUtil.row(accountButton, logOutButton));
             }

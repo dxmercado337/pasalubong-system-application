@@ -50,6 +50,7 @@ public class StallScreen extends Screen {
         backButton.addActionListener(e -> app.back());
         // The buttons follow the selected stall
         table.getSelectionModel().addListSelectionListener(e -> updateButtons());
+        UiUtil.badgeColumn(table, 3);   // Open / Closed badge
 
         add(UiUtil.row(UiUtil.title("My Stalls")), BorderLayout.NORTH);
         add(new JScrollPane(table), BorderLayout.CENTER);

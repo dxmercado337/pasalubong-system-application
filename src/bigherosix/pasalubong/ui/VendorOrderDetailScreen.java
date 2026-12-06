@@ -38,8 +38,8 @@ public class VendorOrderDetailScreen extends Screen {
             top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
             top.add(UiUtil.row(UiUtil.title("Order #" + orderId)));
             top.add(UiUtil.form(
-                    "Status", new JLabel(o.getOrderStatus()
-                            + ("Cancelled".equals(o.getOrderStatus()) ? " (by " + o.getCancelledBy() + ")" : "")),
+                    "Status", UiUtil.row(UiUtil.badge(o.getOrderStatus()), new JLabel(
+                            "Cancelled".equals(o.getOrderStatus()) ? "by " + o.getCancelledBy() : "")),
                     "Customer", new JLabel(o.getCustomerName() + ", " + o.getCustomerContact()),
                     "Stall", new JLabel(o.getStallName()),
                     "Ordered", new JLabel(UiUtil.format(o.getPreorderDateTime())),

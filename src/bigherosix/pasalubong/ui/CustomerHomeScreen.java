@@ -43,10 +43,10 @@ public class CustomerHomeScreen extends Screen {
             box.add(UiUtil.row(UiUtil.title("Welcome, " + customer.getFullName() + "!")));
             box.add(UiUtil.row(new JLabel("Open orders: " + openOrders)));
 
-            // Reminder for QRPH and card orders that are not paid yet
+            // Reminder card for QRPH and card orders that are not paid yet
             if (!needPayment.isEmpty()) {
-                JButton reminder = new JButton(needPayment.size()
-                        + (needPayment.size() == 1 ? " order needs" : " orders need") + " payment before pick-up");
+                JButton reminder = UiUtil.card("Reminder", needPayment.size()
+                        + (needPayment.size() == 1 ? " order needs" : " orders need") + " payment before pick-up.");
                 reminder.addActionListener(e -> openReminder(needPayment));
                 box.add(UiUtil.row(reminder));
             }
@@ -58,10 +58,6 @@ public class CustomerHomeScreen extends Screen {
             ordersButton.addActionListener(e -> app.open(new OrderHistoryScreen(app, customerId)));
             accountButton.addActionListener(e -> app.open(new CustomerAccountScreen(app, customerId)));
             box.add(UiUtil.row(browseButton, ordersButton, accountButton, logOutButton));
-            if (!cart.isEmpty()) {
-                box.add(UiUtil.row(new JLabel("Cart: " + cart.size() + " item(s) from "
-                        + cart.get(0).getProduct().getStallName())));
-            }
             add(box, BorderLayout.NORTH);
         });
         if (logOutButton.getParent() == null) {

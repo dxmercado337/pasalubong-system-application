@@ -34,7 +34,7 @@ public class LoginScreen extends Screen {
         roles.add(customerRole);
         roles.add(vendorRole);
 
-        JButton registerButton = new JButton("Create an Account");
+        JButton registerButton = UiUtil.link("Create an Account");
         logInButton.setEnabled(false);
         logInButton.addActionListener(e -> logIn());
         passwordField.addActionListener(e -> logIn());   // Enter in the password field
@@ -46,7 +46,7 @@ public class LoginScreen extends Screen {
         JPanel box = new JPanel();
         box.setLayout(new BoxLayout(box, BoxLayout.Y_AXIS));
         box.setBorder(BorderFactory.createEmptyBorder(60, 0, 0, 0));
-        box.add(UiUtil.row(UiUtil.title("PA-Salubong: Online Pasalubong Pre-Order")));
+        box.add(UiUtil.row(UiUtil.logo(), UiUtil.title("PA-Salubong: Online Pasalubong Pre-Order")));
         box.add(UiUtil.row(new JLabel("Order pasalubong from Baguio and La Trinidad stalls, pick it up on your schedule.")));
         if (message != null) {
             box.add(UiUtil.row(new JLabel(message)));

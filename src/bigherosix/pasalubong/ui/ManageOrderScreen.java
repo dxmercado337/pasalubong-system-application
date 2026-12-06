@@ -8,6 +8,7 @@ import bigherosix.pasalubong.model.OrderSummary;
 import bigherosix.pasalubong.model.Product;
 import bigherosix.pasalubong.model.Stall;
 import java.awt.BorderLayout;
+import java.awt.GridBagLayout;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -21,7 +22,6 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
-import javax.swing.JTable;
 import javax.swing.SpinnerNumberModel;
 
 // UI-07: Manage Order (customer): change items, payment method or pick-up time, or cancel
@@ -35,7 +35,6 @@ public class ManageOrderScreen extends Screen {
 
     private OrderSummary order;
     private List<OrderLine> lines = new ArrayList<>();
-    private JTable table;
 
     public ManageOrderScreen(MainApp app, int customerId, int orderId) {
         super(app);
@@ -69,29 +68,47 @@ public class ManageOrderScreen extends Screen {
                     "Payment", new JLabel(order.getPaymentMethod() + ", " + order.getPaymentStatus())));
             add(top, BorderLayout.NORTH);
 
-            table = UiUtil.linesTable(lines);
-            add(new JScrollPane(table), BorderLayout.CENTER);
+            // One row per item; while the payment is Pending each row has + and - buttons and a Remove button
+            JPanel itemsPanel = new JPanel(new GridBagLayout());
+            UiUtil.addRow(itemsPanel, 0, new JLabel("Product"), new JLabel("Quantity"), new JLabel("Unit Price"),
+                    new JLabel("Subtotal"));
+            for (int i = 0; i < lines.size(); i++) {
+                OrderLine line = lines.get(i);
+                JLabel name = new JLabel(line.getProductName());
+                JLabel quantity = new JLabel(String.valueOf(line.getQuantity()));
+                JLabel price = new JLabel(UiUtil.peso(line.getUnitPriceAtOrder()));
+                JLabel subtotal = new JLabel(UiUtil.peso(line.getSubtotal()));
+                if (itemsLocked) {
+                    UiUtil.addRow(itemsPanel, i + 1, name, quantity, price, subtotal);
+                    continue;
+                }
+                JButton plusButton = new JButton("+");
+                JButton minusButton = new JButton("-");
+                JButton removeButton = new JButton("Remove");
+                plusButton.addActionListener(e -> changeQuantity(line, 1));
+                minusButton.addActionListener(e -> changeQuantity(line, -1));
+                removeButton.addActionListener(e -> removeItem(line));
+                // The last item cannot be removed; the order is cancelled instead
+                JLabel removeHint = UiUtil.hint(" ");
+                if (lines.size() < 2) {
+                    removeButton.setEnabled(false);
+                    removeHint.setText("Cancel the order instead.");
+                }
+                UiUtil.addRow(itemsPanel, i + 1, name, quantity, price, subtotal, plusButton, minusButton,
+                        removeButton, removeHint);
+            }
+            JPanel listPanel = new JPanel(new BorderLayout());
+            listPanel.add(itemsPanel, BorderLayout.NORTH);
+            add(new JScrollPane(listPanel), BorderLayout.CENTER);
 
             JPanel actions = new JPanel();
             actions.setLayout(new BoxLayout(actions, BoxLayout.Y_AXIS));
             if (itemsLocked) {
                 actions.add(UiUtil.row(UiUtil.hint("Items and payment method are locked because the order is paid.")));
             } else {
-                JButton plusButton = new JButton("+");
-                JButton minusButton = new JButton("-");
-                JButton removeButton = new JButton("Remove Item");
                 JButton addButton = new JButton("Add Item");
-                plusButton.addActionListener(e -> changeQuantity(1));
-                minusButton.addActionListener(e -> changeQuantity(-1));
-                removeButton.addActionListener(e -> removeItem());
                 addButton.addActionListener(e -> addItem());
-                JPanel itemRow = UiUtil.row(plusButton, minusButton, removeButton, addButton);
-                // The last item cannot be removed; the order is cancelled instead
-                if (lines.size() < 2) {
-                    removeButton.setEnabled(false);
-                    itemRow.add(UiUtil.hint("Cancel the order instead."));
-                }
-                actions.add(itemRow);
+                actions.add(UiUtil.row(addButton));
 
                 JComboBox<String> methodBox = new JComboBox<>(UiUtil.PAYMENT_METHODS);
                 methodBox.setSelectedItem(order.getPaymentMethod());
@@ -116,24 +133,11 @@ public class ManageOrderScreen extends Screen {
         keepBackButton(backButton);
     }
 
-    private OrderLine selectedLine() {
-        int row = table.getSelectedRow();
-        if (row < 0) {
-            UiUtil.showWarning(this, "Select an item first.");
-            return null;
-        }
-        return lines.get(row);
-    }
-
-    private void changeQuantity(int change) {
-        OrderLine line = selectedLine();
-        if (line == null) {
-            return;
-        }
+    private void changeQuantity(OrderLine line, int change) {
         int newQuantity = line.getQuantity() + change;
         if (newQuantity < 1) {
             UiUtil.showWarning(this, "The quantity is already 1."
-                    + (lines.size() > 1 ? " Use Remove Item instead." : " Cancel the order instead."));
+                    + (lines.size() > 1 ? " Use Remove instead." : " Cancel the order instead."));
             return;
         }
         if (newQuantity > UiUtil.MAX_QUANTITY) {
@@ -150,9 +154,8 @@ public class ManageOrderScreen extends Screen {
         });
     }
 
-    private void removeItem() {
-        OrderLine line = selectedLine();
-        if (line == null || !UiUtil.confirm(this, "Remove " + line.getProductName() + " from the order?")) {
+    private void removeItem(OrderLine line) {
+        if (!UiUtil.confirm(this, "Remove " + line.getProductName() + " from the order?")) {
             return;
         }
         run(() -> {

@@ -8,22 +8,25 @@ import bigherosix.pasalubong.model.Product;
 import bigherosix.pasalubong.model.Stall;
 import bigherosix.pasalubong.util.Validator;
 import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.GridLayout;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
-import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.SpinnerNumberModel;
-import javax.swing.table.DefaultTableModel;
 
-// UI-04: Browse Catalog (the cart is on CartScreen)
+// UI-04: Browse Catalog & Cart (the cart opens from the Cart button)
 public class CatalogScreen extends Screen {
 
     private static final String[] TOWNS = {UiUtil.ANY, "Baguio City", "La Trinidad"};
@@ -37,14 +40,12 @@ public class CatalogScreen extends Screen {
     private final JComboBox<String> townBox = new JComboBox<>(TOWNS);
     private final JComboBox<String> stallBox = new JComboBox<>();
     private final JTextField maxPriceField = new JTextField(7);
-    private final DefaultTableModel model = UiUtil.tableModel("Product", "Price", "Stall", "Category");
-    private final JTable table = UiUtil.table(model);
-    private final JSpinner quantitySpinner = new JSpinner(new SpinnerNumberModel(1, 1, UiUtil.MAX_QUANTITY, 1));
+    // The product cards, three per row
+    private final JPanel cardsPanel = new JPanel(new GridLayout(0, 3, 10, 10));
     private final JButton cartButton = new JButton();
 
     private List<Category> categories = new ArrayList<>();
     private List<Stall> stalls = new ArrayList<>();
-    private List<Product> products = new ArrayList<>();
 
     public CatalogScreen(MainApp app, int customerId, List<CartItem> cart) {
         super(app);
@@ -52,28 +53,29 @@ public class CatalogScreen extends Screen {
 
         JButton searchButton = new JButton("Search");
         JButton clearButton = new JButton("Clear Filters");
-        JButton addButton = new JButton("Add to Cart");
-        JButton stallButton = new JButton("Stall Details");
         JButton backButton = new JButton("Back");
         searchButton.addActionListener(e -> loadProducts());
         searchField.addActionListener(e -> loadProducts());
         clearButton.addActionListener(e -> clearFilters());
-        addButton.addActionListener(e -> addToCart());
-        stallButton.addActionListener(e -> showStallDetails());
         cartButton.addActionListener(e -> app.open(new CartScreen(app, customerId, cart)));
         backButton.addActionListener(e -> app.back());
 
         JPanel top = new JPanel();
         top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
-        top.add(UiUtil.row(UiUtil.title("Browse Catalog")));
+        top.add(UiUtil.row(UiUtil.title("Browse Catalog"), cartButton));
         top.add(UiUtil.row(new JLabel("Search"), searchField, new JLabel("Category"), categoryBox,
                 new JLabel("Town"), townBox));
         top.add(UiUtil.row(new JLabel("Stall"), stallBox, new JLabel("Max price"), maxPriceField,
                 searchButton, clearButton));
         add(top, BorderLayout.NORTH);
-        add(new JScrollPane(table), BorderLayout.CENTER);
-        add(UiUtil.row(new JLabel("Quantity"), quantitySpinner, addButton, stallButton, cartButton, backButton),
-                BorderLayout.SOUTH);
+
+        // The cards keep their height at the top of the list instead of stretching
+        JPanel listPanel = new JPanel(new BorderLayout());
+        listPanel.add(cardsPanel, BorderLayout.NORTH);
+        JScrollPane scroll = new JScrollPane(listPanel);
+        scroll.getVerticalScrollBar().setUnitIncrement(16);
+        add(scroll, BorderLayout.CENTER);
+        add(UiUtil.row(backButton), BorderLayout.SOUTH);
 
         run(() -> {
             categories = productDAO.findCategories(conn());
@@ -119,13 +121,50 @@ public class CatalogScreen extends Screen {
         BigDecimal price = maxPrice;
 
         run(() -> {
-            products = productDAO.findCatalog(conn(), categoryId, town, stallId, keyword, price);
-            model.setRowCount(0);
+            List<Product> products = productDAO.findCatalog(conn(), categoryId, town, stallId, keyword, price);
+            cardsPanel.removeAll();
             for (Product p : products) {
-                model.addRow(new Object[]{p.getProductName(), UiUtil.peso(p.getUnitPrice()),
-                        p.getStallName(), p.getCategoryName()});
+                cardsPanel.add(productCard(p));
             }
+            if (products.isEmpty()) {
+                cardsPanel.add(new JLabel("No products match your filters."));
+            }
+            cardsPanel.revalidate();
+            cardsPanel.repaint();
         });
+    }
+
+    // One product card: name, price, stall, category, quantity and Add to Cart
+    private JPanel productCard(Product p) {
+        JLabel nameLabel = new JLabel(p.getProductName());
+        nameLabel.setFont(nameLabel.getFont().deriveFont(Font.BOLD, 14f));
+        JLabel priceLabel = new JLabel(UiUtil.peso(p.getUnitPrice()));
+        priceLabel.setFont(priceLabel.getFont().deriveFont(Font.BOLD, 14f));
+        // Selecting the stall name shows its address, opening hours and vendor contact
+        JButton stallLink = UiUtil.link(p.getStallName());
+        stallLink.addActionListener(e -> showStallDetails(p.getStallId()));
+        JSpinner quantitySpinner = new JSpinner(new SpinnerNumberModel(1, 1, UiUtil.MAX_QUANTITY, 1));
+        JButton addButton = new JButton("Add to Cart");
+        addButton.addActionListener(e -> addToCart(p, (Integer) quantitySpinner.getValue()));
+
+        JPanel card = new JPanel();
+        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+        card.setBackground(Color.WHITE);
+        card.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(Color.LIGHT_GRAY),
+                BorderFactory.createEmptyBorder(8, 8, 8, 8)));
+        card.add(cardRow(nameLabel));
+        card.add(cardRow(priceLabel));
+        card.add(cardRow(stallLink));
+        card.add(cardRow(UiUtil.hint(p.getCategoryName())));
+        card.add(cardRow(new JLabel("Qty"), quantitySpinner, addButton));
+        return card;
+    }
+
+    private JPanel cardRow(JComponent... components) {
+        JPanel row = UiUtil.row(components);
+        row.setOpaque(false);
+        return row;
     }
 
     private void clearFilters() {
@@ -137,22 +176,7 @@ public class CatalogScreen extends Screen {
         loadProducts();
     }
 
-    private Product selectedProduct() {
-        int row = table.getSelectedRow();
-        if (row < 0) {
-            UiUtil.showWarning(this, "Select a product first.");
-            return null;
-        }
-        return products.get(row);
-    }
-
-    private void addToCart() {
-        Product product = selectedProduct();
-        if (product == null) {
-            return;
-        }
-        int quantity = (Integer) quantitySpinner.getValue();
-
+    private void addToCart(Product product, int quantity) {
         // One order is picked up at one stall, so the cart holds one stall only (BR-06)
         if (!cart.isEmpty() && cart.get(0).getProduct().getStallId() != product.getStallId()) {
             String cartStall = cart.get(0).getProduct().getStallName();
@@ -180,14 +204,9 @@ public class CatalogScreen extends Screen {
         UiUtil.showMessage(this, "Added " + quantity + " x " + product.getProductName() + " to your cart.");
     }
 
-    // Address, hours and vendor contact of the selected product's stall
-    private void showStallDetails() {
-        Product product = selectedProduct();
-        if (product == null) {
-            return;
-        }
+    private void showStallDetails(int stallId) {
         run(() -> {
-            Stall stall = stallDAO.findById(conn(), product.getStallId());
+            Stall stall = stallDAO.findById(conn(), stallId);
             UiUtil.showMessage(this, stall.getStallName()
                     + "\nAddress: " + stall.getStallAddress()
                     + "\nHours: " + UiUtil.format(stall.getOpenTime()) + " - " + UiUtil.format(stall.getCloseTime())

@@ -43,7 +43,7 @@ public class OrderDetailScreen extends Screen {
             top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
             top.add(UiUtil.row(UiUtil.title("Order #" + orderId)));
             top.add(UiUtil.form(
-                    "Status", new JLabel(o.getOrderStatus()),
+                    "Status", UiUtil.badge(o.getOrderStatus()),
                     "Ordered", new JLabel(UiUtil.format(o.getPreorderDateTime())),
                     "Pick-up", new JLabel(UiUtil.format(o.getPickupDateTime())),
                     "Stall", new JLabel(stall.getStallName() + " (open " + UiUtil.format(stall.getOpenTime())

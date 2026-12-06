@@ -1,16 +1,21 @@
 package bigherosix.pasalubong.ui;
 
+import bigherosix.pasalubong.model.OrderLine;
+import bigherosix.pasalubong.util.Validator;
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Cursor;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import bigherosix.pasalubong.model.OrderLine;
-import bigherosix.pasalubong.util.Validator;
+import java.awt.image.BufferedImage;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -19,6 +24,9 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.List;
+import javax.swing.BorderFactory;
+import javax.swing.ImageIcon;
+import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
@@ -27,6 +35,8 @@ import javax.swing.JPanel;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
+import javax.swing.SwingConstants;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableModel;
@@ -42,6 +52,7 @@ public class UiUtil {
 
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
+    private static final Color BROWN = new Color(140, 82, 45);
 
     // ---------- Labels ----------
 
@@ -63,6 +74,112 @@ public class UiUtil {
         JLabel label = new JLabel(" ");
         label.setForeground(Color.RED);
         return label;
+    }
+
+    // The app logo (UI-01): a pasalubong bag with "PA", drawn in code so no image file is needed
+    public static JLabel logo() {
+        BufferedImage image = new BufferedImage(72, 72, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = image.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setColor(BROWN);
+        g.setStroke(new BasicStroke(4));
+        g.drawArc(24, 4, 24, 26, 0, 180);          // the bag's handle
+        g.fillRoundRect(8, 16, 56, 52, 14, 14);    // the bag
+        g.setColor(Color.WHITE);
+        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 24));
+        g.drawString("PA", 20, 52);
+        g.dispose();
+        return new JLabel(new ImageIcon(image));
+    }
+
+    // A button that looks like a link (e.g. "Create an Account" on UI-01)
+    public static JButton link(String text) {
+        JButton button = new JButton("<html><u>" + text + "</u></html>");
+        button.setForeground(Color.BLUE);
+        button.setBorderPainted(false);
+        button.setContentAreaFilled(false);
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        return button;
+    }
+
+    // A summary or reminder card that can be selected (UI-03 reminder, UI-10 summary cards)
+    public static JButton card(String bigText, String smallText) {
+        JButton card = new JButton("<html><center><font size='+2'><b>" + bigText + "</b></font><br>"
+                + smallText + "</center></html>");
+        card.setBackground(Color.WHITE);
+        card.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(BROWN, 2),
+                BorderFactory.createEmptyBorder(10, 20, 10, 20)));
+        card.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        return card;
+    }
+
+    // A banner across the screen, e.g. "Your application is under review" (UI-10)
+    public static JLabel banner(String text) {
+        JLabel label = new JLabel(text);
+        label.setOpaque(true);
+        label.setBackground(new Color(255, 236, 179));
+        label.setFont(label.getFont().deriveFont(Font.BOLD, 14f));
+        label.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(214, 125, 0)),
+                BorderFactory.createEmptyBorder(8, 12, 8, 12)));
+        return label;
+    }
+
+    // A coloured badge for a status, e.g. In Progress, Paid, Open or Inactive
+    public static JLabel badge(String status) {
+        JLabel label = new JLabel(status, SwingConstants.CENTER);
+        label.setOpaque(true);
+        label.setBackground(badgeColor(status));
+        label.setForeground(Color.WHITE);
+        label.setFont(label.getFont().deriveFont(Font.BOLD));
+        label.setBorder(BorderFactory.createEmptyBorder(2, 8, 2, 8));
+        return label;
+    }
+
+    private static Color badgeColor(String status) {
+        switch (status) {
+            case "In Progress":
+                return new Color(33, 102, 172);
+            case "Ready for Pickup":
+            case "Pending":
+                return new Color(214, 125, 0);
+            case "Completed":
+            case "Paid":
+            case "Open":
+            case "Active":
+                return new Color(46, 125, 50);
+            case "Refunded":
+                return new Color(123, 31, 162);
+            default:   // Cancelled, Closed, Inactive, No payment
+                return Color.GRAY;
+        }
+    }
+
+    // Shows the cells of a table column as badges
+    public static void badgeColumn(JTable table, int column) {
+        table.getColumnModel().getColumn(column).setCellRenderer(new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable t, Object value, boolean selected,
+                                                           boolean focused, int row, int col) {
+                JPanel cell = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 2));
+                cell.setBackground(selected ? t.getSelectionBackground() : t.getBackground());
+                cell.add(badge(String.valueOf(value)));
+                return cell;
+            }
+        });
+    }
+
+    // Places the cells of one item row in a grid: an item list with its own buttons on each row
+    public static void addRow(JPanel grid, int row, JComponent... cells) {
+        GridBagConstraints c = new GridBagConstraints();
+        c.gridy = row;
+        c.insets = new Insets(3, 6, 3, 6);
+        c.anchor = GridBagConstraints.WEST;
+        for (int i = 0; i < cells.length; i++) {
+            c.gridx = i;
+            grid.add(cells[i], c);
+        }
     }
 
     // ---------- Dialogs ----------

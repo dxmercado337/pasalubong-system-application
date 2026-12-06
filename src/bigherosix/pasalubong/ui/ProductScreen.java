@@ -31,7 +31,7 @@ public class ProductScreen extends Screen {
 
     private final JComboBox<String> stallBox = new JComboBox<>();
     private final JComboBox<String> statusBox = new JComboBox<>(new String[]{UiUtil.ANY, "Active", "Inactive"});
-    private final DefaultTableModel model = UiUtil.tableModel("Product", "Price", "Category", "Stall", "Status");
+    private final DefaultTableModel model = UiUtil.tableModel("Product", "Price", "Category", "Status");
     private final JTable table = UiUtil.table(model);
     private final JButton editButton = new JButton("Edit");
     private final JButton activeButton = new JButton("Deactivate");
@@ -69,6 +69,7 @@ public class ProductScreen extends Screen {
         deleteButton.addActionListener(e -> deleteProduct(selectedProduct()));
         backButton.addActionListener(e -> app.back());
         table.getSelectionModel().addListSelectionListener(e -> updateButtons());
+        UiUtil.badgeColumn(table, 3);   // Active / Inactive badge
 
         JPanel top = new JPanel();
         top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
@@ -90,7 +91,7 @@ public class ProductScreen extends Screen {
             model.setRowCount(0);
             for (Product p : products) {
                 model.addRow(new Object[]{p.getProductName(), UiUtil.peso(p.getUnitPrice()), p.getCategoryName(),
-                        p.getStallName(), p.isActive() ? "Active" : "Inactive"});
+                        p.isActive() ? "Active" : "Inactive"});
             }
         });
         // Keep the same row selected after the list is read again

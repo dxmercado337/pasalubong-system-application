@@ -47,6 +47,7 @@ public class MainApp {
     }
 
     private void start() {
+        UiUtil.applyTheme();
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.addWindowListener(new WindowAdapter() {
             @Override

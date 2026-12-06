@@ -36,6 +36,7 @@ import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
+import javax.swing.UIManager;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -52,13 +53,36 @@ public class UiUtil {
 
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
-    private static final Color BROWN = new Color(140, 82, 45);
+
+    // The app's colour palette: mint background, teal buttons, deep forest green text
+    public static final Color MINT = new Color(0xEBF7F5);
+    public static final Color TEAL = new Color(0x1A7065);
+    public static final Color FOREST = new Color(0x00352B);
+
+    // Sets the palette on every Swing component; called once before the window opens
+    public static void applyTheme() {
+        UIManager.put("Panel.background", MINT);
+        UIManager.put("OptionPane.background", MINT);
+        UIManager.put("Viewport.background", MINT);
+        UIManager.put("RadioButton.background", MINT);
+        UIManager.put("Label.foreground", FOREST);
+        UIManager.put("RadioButton.foreground", FOREST);
+        UIManager.put("Button.background", TEAL);
+        UIManager.put("Button.foreground", Color.WHITE);
+        UIManager.put("Button.select", FOREST);
+        UIManager.put("Button.disabledText", new Color(0xA9C9C3));
+        UIManager.put("TableHeader.background", FOREST);
+        UIManager.put("TableHeader.foreground", Color.WHITE);
+        UIManager.put("Table.selectionBackground", TEAL);
+        UIManager.put("Table.selectionForeground", Color.WHITE);
+    }
 
     // ---------- Labels ----------
 
     public static JLabel title(String text) {
         JLabel label = new JLabel(text);
         label.setFont(label.getFont().deriveFont(Font.BOLD, 20f));
+        label.setForeground(FOREST);
         return label;
     }
 
@@ -81,7 +105,7 @@ public class UiUtil {
         BufferedImage image = new BufferedImage(72, 72, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = image.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setColor(BROWN);
+        g.setColor(TEAL);
         g.setStroke(new BasicStroke(4));
         g.drawArc(24, 4, 24, 26, 0, 180);          // the bag's handle
         g.fillRoundRect(8, 16, 56, 52, 14, 14);    // the bag
@@ -95,7 +119,7 @@ public class UiUtil {
     // A button that looks like a link (e.g. "Create an Account" on UI-01)
     public static JButton link(String text) {
         JButton button = new JButton("<html><u>" + text + "</u></html>");
-        button.setForeground(Color.BLUE);
+        button.setForeground(TEAL);
         button.setBorderPainted(false);
         button.setContentAreaFilled(false);
         button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
@@ -107,8 +131,9 @@ public class UiUtil {
         JButton card = new JButton("<html><center><font size='+2'><b>" + bigText + "</b></font><br>"
                 + smallText + "</center></html>");
         card.setBackground(Color.WHITE);
+        card.setForeground(FOREST);
         card.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(BROWN, 2),
+                BorderFactory.createLineBorder(TEAL, 2),
                 BorderFactory.createEmptyBorder(10, 20, 10, 20)));
         card.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         return card;
@@ -148,7 +173,7 @@ public class UiUtil {
             case "Paid":
             case "Open":
             case "Active":
-                return new Color(46, 125, 50);
+                return TEAL;
             case "Refunded":
                 return new Color(123, 31, 162);
             default:   // Cancelled, Closed, Inactive, No payment

@@ -151,7 +151,7 @@ public class CatalogScreen extends Screen {
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBackground(Color.WHITE);
         card.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(Color.LIGHT_GRAY),
+                BorderFactory.createLineBorder(UiUtil.TEAL),
                 BorderFactory.createEmptyBorder(8, 8, 8, 8)));
         card.add(cardRow(nameLabel));
         card.add(cardRow(priceLabel));

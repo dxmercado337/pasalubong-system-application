@@ -35,7 +35,7 @@ public class ProductScreen extends Screen {
     private final JTable table = UiUtil.table(model);
     private final JButton editButton = new JButton("Edit");
     private final JButton activeButton = new JButton("Deactivate");
-    private final JButton deleteButton = new JButton("Delete");
+    private final JButton deleteButton = UiUtil.dangerButton("Delete");
     private final JLabel deleteHint = UiUtil.hint(" ");
 
     private List<Stall> stalls = new ArrayList<>();
@@ -60,7 +60,7 @@ public class ProductScreen extends Screen {
         }
 
         JButton addButton = new JButton("Add Product");
-        JButton backButton = new JButton("Back");
+        JButton backButton = UiUtil.secondaryButton("Back");
         stallBox.addActionListener(e -> applyFilter());
         statusBox.addActionListener(e -> applyFilter());
         addButton.addActionListener(e -> addProduct());

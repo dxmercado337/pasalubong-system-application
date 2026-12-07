@@ -23,12 +23,12 @@ public class CartScreen extends Screen {
         super(app);
         this.cart = cart;
 
-        JButton backButton = new JButton("Back");
+        JButton backButton = UiUtil.secondaryButton("Back");
         checkoutButton.addActionListener(e -> app.open(new CheckoutScreen(app, customerId, cart)));
         backButton.addActionListener(e -> app.back());
 
         JPanel listPanel = new JPanel(new BorderLayout());
-        listPanel.add(itemsPanel, BorderLayout.NORTH);
+        listPanel.add(UiUtil.row(itemsPanel), BorderLayout.NORTH);   // keeps the list on the left
         add(UiUtil.row(UiUtil.title("Your Cart")), BorderLayout.NORTH);
         add(new JScrollPane(listPanel), BorderLayout.CENTER);
         add(UiUtil.row(totalLabel, checkoutButton, backButton), BorderLayout.SOUTH);
@@ -38,14 +38,14 @@ public class CartScreen extends Screen {
     public void refresh() {
         // One row per item, each with its own + and - buttons and a Remove button
         itemsPanel.removeAll();
-        UiUtil.addRow(itemsPanel, 0, new JLabel("Product"), new JLabel("Quantity"), new JLabel("Unit Price"),
-                new JLabel("Subtotal"));
+        UiUtil.addRow(itemsPanel, 0, UiUtil.columnHeader("Product"), UiUtil.columnHeader("Quantity"),
+                UiUtil.columnHeader("Unit Price"), UiUtil.columnHeader("Subtotal"));
         BigDecimal total = BigDecimal.ZERO;
         for (int i = 0; i < cart.size(); i++) {
             CartItem item = cart.get(i);
             JButton plusButton = new JButton("+");
             JButton minusButton = new JButton("-");
-            JButton removeButton = new JButton("Remove");
+            JButton removeButton = UiUtil.dangerButton("Remove");
             plusButton.addActionListener(e -> changeQuantity(item, 1));
             minusButton.addActionListener(e -> changeQuantity(item, -1));
             removeButton.addActionListener(e -> {

@@ -45,7 +45,7 @@ public class RegisterScreen extends Screen {
         vendorRole.addActionListener(e -> nameLabel.setText("Owner Name"));
 
         JButton registerButton = new JButton("Register");
-        JButton backButton = new JButton("Back");
+        JButton backButton = UiUtil.secondaryButton("Back");
         registerButton.addActionListener(e -> register());
         backButton.addActionListener(e -> app.back());
 

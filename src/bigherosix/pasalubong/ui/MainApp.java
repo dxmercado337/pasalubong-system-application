@@ -1,14 +1,17 @@
 package bigherosix.pasalubong.ui;
 
 import bigherosix.pasalubong.config.DBConnection;
+import java.awt.BorderLayout;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import javax.swing.BorderFactory;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
+import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
 /**
@@ -29,6 +32,8 @@ public class MainApp {
     // Screens the user came from, so Back can return to them
     private final Deque<Screen> history = new ArrayDeque<>();
     private Screen current;
+    // The mint area that holds the current screen
+    private final JPanel page = new JPanel(new BorderLayout());
 
     public MainApp(Connection conn) {
         this.conn = conn;
@@ -59,8 +64,10 @@ public class MainApp {
                 }
             }
         });
+        frame.setIconImages(UiUtil.windowIcons());   // the logo in the title bar and taskbar
         frame.setSize(1100, 720);
         frame.setLocationRelativeTo(null);
+        buildWindow();
         showFirst(new LoginScreen(this, null));
         frame.setVisible(true);
     }
@@ -105,8 +112,19 @@ public class MainApp {
     private void show(Screen screen) {
         current = screen;
         screen.refresh();
-        frame.setContentPane(screen);
-        frame.revalidate();
-        frame.repaint();
+        page.removeAll();
+        page.add(screen, BorderLayout.CENTER);
+        page.revalidate();
+        page.repaint();
+    }
+
+    // The window: header bar on top, the mint page with the current screen below it
+    private void buildWindow() {
+        page.setBackground(UiUtil.MINT);
+        page.setBorder(BorderFactory.createEmptyBorder(14, 18, 14, 18));
+        JPanel window = new JPanel(new BorderLayout());
+        window.add(UiUtil.headerBar(), BorderLayout.NORTH);
+        window.add(page, BorderLayout.CENTER);
+        frame.setContentPane(window);
     }
 }

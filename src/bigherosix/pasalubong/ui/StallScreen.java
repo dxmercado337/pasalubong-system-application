@@ -31,7 +31,7 @@ public class StallScreen extends Screen {
     private final JTable table = UiUtil.table(model);
     private final JButton editButton = new JButton("Edit");
     private final JButton closeButton = new JButton("Close Stall");
-    private final JButton deleteButton = new JButton("Delete");
+    private final JButton deleteButton = UiUtil.dangerButton("Delete");
     private final JButton productsButton = new JButton("View Products");
     private final JLabel deleteHint = UiUtil.hint(" ");
     private List<Stall> stalls = new ArrayList<>();
@@ -41,7 +41,7 @@ public class StallScreen extends Screen {
         this.vendorId = vendorId;
 
         JButton addButton = new JButton("Add Stall");
-        JButton backButton = new JButton("Back");
+        JButton backButton = UiUtil.secondaryButton("Back");
         addButton.addActionListener(e -> addStall());
         editButton.addActionListener(e -> editStall(selectedStall()));
         closeButton.addActionListener(e -> closeOrReopen(selectedStall()));

@@ -4,6 +4,7 @@ import bigherosix.pasalubong.dao.OrderDAO;
 import bigherosix.pasalubong.dao.StallDAO;
 import bigherosix.pasalubong.model.OrderSummary;
 import bigherosix.pasalubong.model.Stall;
+import bigherosix.pasalubong.util.Validator;
 import java.awt.BorderLayout;
 import java.sql.SQLException;
 import java.time.LocalTime;
@@ -186,6 +187,12 @@ public class StallScreen extends Screen {
             throws SQLException {
         if (name.isEmpty() || address.isEmpty()) {
             return "The stall name and address are required.";
+        }
+        if (Validator.isTooLong(name, Validator.MAX_NAME)) {
+            return "The stall name can have at most " + Validator.MAX_NAME + " characters.";
+        }
+        if (Validator.isTooLong(address, Validator.MAX_ADDRESS)) {
+            return "The address can have at most " + Validator.MAX_ADDRESS + " characters.";
         }
         if (!close.isAfter(open)) {
             return "The closing time must be after the opening time.";

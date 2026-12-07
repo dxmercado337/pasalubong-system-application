@@ -21,7 +21,7 @@ public abstract class Screen extends JPanel {
     // Reads the screen's data again; called when the screen is opened and when Back returns to it
     public abstract void refresh();
 
-    protected Connection conn() {
+    protected Connection conn() throws SQLException {
         return app.getConnection();
     }
 

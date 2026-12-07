@@ -230,8 +230,11 @@ public class ProductScreen extends Screen {
         if (name.isEmpty()) {
             return "The product name is required.";
         }
+        if (Validator.isTooLong(name, Validator.MAX_NAME)) {
+            return "The product name can have at most " + Validator.MAX_NAME + " characters.";
+        }
         if (price == null || !Validator.isValidPrice(price)) {
-            return "Enter a price above 0 with at most 2 decimals, for example 150.00.";
+            return "Enter a price from 0.01 to 99,999,999.99 with at most 2 decimals, for example 150.00.";
         }
         if (productDAO.isNameTaken(conn(), stallId, name, productId)) {
             return "This stall already has a product with this name.";

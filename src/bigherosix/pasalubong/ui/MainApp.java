@@ -24,7 +24,7 @@ import javax.swing.SwingUtilities;
  */
 public class MainApp {
 
-    private final Connection conn;
+    private Connection conn;
     private final JFrame frame = new JFrame("PA-Salubong: Online Pasalubong Pre-Order");
     // Screens the user came from, so Back can return to them
     private final Deque<Screen> history = new ArrayDeque<>();
@@ -64,7 +64,12 @@ public class MainApp {
         frame.setVisible(true);
     }
 
-    public Connection getConnection() {
+    // Returns the database connection. If MySQL was restarted or the connection timed out
+    // (for example after the laptop slept), a new connection is opened first.
+    public Connection getConnection() throws SQLException {
+        if (!conn.isValid(2)) {
+            conn = DBConnection.getConnection();
+        }
         return conn;
     }
 

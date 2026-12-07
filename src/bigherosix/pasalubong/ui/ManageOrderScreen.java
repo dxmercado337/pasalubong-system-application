@@ -145,10 +145,8 @@ public class ManageOrderScreen extends Screen {
             return;
         }
         run(() -> {
-            if (!orderDAO.canEditItems(conn(), orderId, customerId)) {
+            if (!orderDAO.updateQuantity(conn(), orderId, customerId, line.getProductId(), newQuantity)) {
                 UiUtil.showWarning(this, "This order's items can no longer be changed.");
-            } else {
-                orderDAO.updateQuantity(conn(), orderId, line.getProductId(), newQuantity);
             }
             refresh();
         });
@@ -159,10 +157,9 @@ public class ManageOrderScreen extends Screen {
             return;
         }
         run(() -> {
-            if (!orderDAO.canEditItems(conn(), orderId, customerId)) {
-                UiUtil.showWarning(this, "This order's items can no longer be changed.");
-            } else {
-                orderDAO.removeLine(conn(), orderId, line.getProductId());
+            if (!orderDAO.removeLine(conn(), orderId, customerId, line.getProductId())) {
+                UiUtil.showWarning(this, "The item was not removed. The order can no longer be changed,\n"
+                        + "or this is its last item (cancel the order instead).");
             }
             refresh();
         });
@@ -190,11 +187,6 @@ public class ManageOrderScreen extends Screen {
             }
             Product product = products.get(productBox.getSelectedIndex());
             int quantity = (Integer) quantitySpinner.getValue();
-            if (!orderDAO.canEditItems(conn(), orderId, customerId)) {
-                UiUtil.showWarning(this, "This order's items can no longer be changed.");
-                refresh();
-                return;
-            }
 
             OrderLine existing = null;
             for (OrderLine line : lines) {
@@ -203,11 +195,16 @@ public class ManageOrderScreen extends Screen {
                 }
             }
             if (existing == null) {
-                orderDAO.addLine(conn(), orderId, product.getProductId(), product.getUnitPrice(), quantity);
+                if (!orderDAO.addLine(conn(), orderId, customerId, product.getProductId(), product.getUnitPrice(),
+                        quantity)) {
+                    UiUtil.showWarning(this, "This order's items can no longer be changed.");
+                }
             } else if (existing.getQuantity() + quantity > UiUtil.MAX_QUANTITY) {
                 UiUtil.showWarning(this, "You can order at most " + UiUtil.MAX_QUANTITY + " of one item.");
+            } else if (!orderDAO.updateQuantity(conn(), orderId, customerId, product.getProductId(),
+                    existing.getQuantity() + quantity)) {
+                UiUtil.showWarning(this, "This order's items can no longer be changed.");
             } else {
-                orderDAO.updateQuantity(conn(), orderId, product.getProductId(), existing.getQuantity() + quantity);
                 UiUtil.showMessage(this, product.getProductName() + " is already in the order; quantity is now "
                         + (existing.getQuantity() + quantity) + ".");
             }
@@ -221,12 +218,11 @@ public class ManageOrderScreen extends Screen {
             return;
         }
         run(() -> {
-            if (!orderDAO.canEditItems(conn(), orderId, customerId)) {
+            if (!orderDAO.changePaymentMethod(conn(), orderId, customerId, method)) {
                 UiUtil.showWarning(this, "The payment method can no longer be changed.");
                 refresh();
                 return;
             }
-            orderDAO.changePaymentMethod(conn(), orderId, method);
             refresh();
             if (!method.equals("Cash-in-Hand") && UiUtil.confirm(this, "Payment method changed to " + method
                     + ". Pay now?")) {
@@ -248,12 +244,11 @@ public class ManageOrderScreen extends Screen {
                         + "no more than 30 days ahead, and inside the stall's opening hours.");
                 return;
             }
-            if (!orderDAO.canReschedule(conn(), orderId, customerId)) {
+            if (!orderDAO.reschedule(conn(), orderId, customerId, pickup)) {
                 UiUtil.showWarning(this, "This order can no longer be rescheduled.");
                 refresh();
                 return;
             }
-            orderDAO.reschedule(conn(), orderId, customerId, pickup);
             UiUtil.showMessage(this, "Pick-up moved to " + UiUtil.format(pickup) + ".");
             refresh();
         });

@@ -211,6 +211,12 @@ public class UiUtil {
         if (name.isEmpty()) {
             return "The name is required.";
         }
+        if (Validator.isTooLong(name, Validator.MAX_NAME)) {
+            return "The name can have at most " + Validator.MAX_NAME + " characters.";
+        }
+        if (Validator.isTooLong(email, Validator.MAX_NAME)) {
+            return "The email can have at most " + Validator.MAX_NAME + " characters.";
+        }
         if (!Validator.isValidEmail(email)) {
             return "Enter an email in the form name@domain.com.";
         }

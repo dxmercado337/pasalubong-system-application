@@ -98,8 +98,14 @@ public class RegisterScreen extends Screen {
             if (name.isEmpty()) {
                 nameError.setText("This field is required.");
                 ok = false;
+            } else if (Validator.isTooLong(name, Validator.MAX_NAME)) {
+                nameError.setText("At most " + Validator.MAX_NAME + " characters.");
+                ok = false;
             }
-            if (!Validator.isValidEmail(email)) {
+            if (Validator.isTooLong(email, Validator.MAX_NAME)) {
+                emailError.setText("At most " + Validator.MAX_NAME + " characters.");
+                ok = false;
+            } else if (!Validator.isValidEmail(email)) {
                 emailError.setText("Enter an email in the form name@domain.com.");
                 ok = false;
             } else if (asVendor ? vendorDAO.isEmailTaken(conn(), email, 0) : customerDAO.isEmailTaken(conn(), email, 0)) {

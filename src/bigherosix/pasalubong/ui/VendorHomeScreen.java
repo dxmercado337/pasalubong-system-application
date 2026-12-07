@@ -24,7 +24,7 @@ public class VendorHomeScreen extends Screen {
     @Override
     public void refresh() {
         removeAll();
-        JButton logOutButton = new JButton("Log Out");
+        JButton logOutButton = UiUtil.secondaryButton("Log Out");
         logOutButton.addActionListener(e -> app.showFirst(new LoginScreen(app, null)));
         JButton accountButton = new JButton("Account");
         accountButton.addActionListener(e -> app.open(new VendorAccountScreen(app, vendorId)));

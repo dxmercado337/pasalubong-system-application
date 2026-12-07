@@ -29,7 +29,7 @@ public class PayScreen extends Screen {
     @Override
     public void refresh() {
         removeAll();
-        JButton backButton = new JButton("Back");
+        JButton backButton = UiUtil.secondaryButton("Back");
         backButton.addActionListener(e -> app.back());
 
         run(() -> {

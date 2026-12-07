@@ -8,7 +8,6 @@ import bigherosix.pasalubong.model.Product;
 import bigherosix.pasalubong.model.Stall;
 import bigherosix.pasalubong.util.Validator;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.math.BigDecimal;
@@ -52,8 +51,8 @@ public class CatalogScreen extends Screen {
         this.cart = cart;
 
         JButton searchButton = new JButton("Search");
-        JButton clearButton = new JButton("Clear Filters");
-        JButton backButton = new JButton("Back");
+        JButton clearButton = UiUtil.secondaryButton("Clear Filters");
+        JButton backButton = UiUtil.secondaryButton("Back");
         searchButton.addActionListener(e -> loadProducts());
         searchField.addActionListener(e -> loadProducts());
         clearButton.addActionListener(e -> clearFilters());
@@ -149,10 +148,10 @@ public class CatalogScreen extends Screen {
 
         JPanel card = new JPanel();
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
-        card.setBackground(Color.WHITE);
+        card.setBackground(UiUtil.ROW_ALT);
         card.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(UiUtil.TEAL),
-                BorderFactory.createEmptyBorder(8, 8, 8, 8)));
+                BorderFactory.createLineBorder(UiUtil.BORDER),
+                BorderFactory.createEmptyBorder(10, 10, 10, 10)));
         card.add(cardRow(nameLabel));
         card.add(cardRow(priceLabel));
         card.add(cardRow(stallLink));

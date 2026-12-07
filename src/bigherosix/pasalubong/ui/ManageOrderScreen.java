@@ -45,7 +45,7 @@ public class ManageOrderScreen extends Screen {
     @Override
     public void refresh() {
         removeAll();
-        JButton backButton = new JButton("Back");
+        JButton backButton = UiUtil.secondaryButton("Back");
         backButton.addActionListener(e -> app.back());
 
         run(() -> {
@@ -70,8 +70,8 @@ public class ManageOrderScreen extends Screen {
 
             // One row per item; while the payment is Pending each row has + and - buttons and a Remove button
             JPanel itemsPanel = new JPanel(new GridBagLayout());
-            UiUtil.addRow(itemsPanel, 0, new JLabel("Product"), new JLabel("Quantity"), new JLabel("Unit Price"),
-                    new JLabel("Subtotal"));
+            UiUtil.addRow(itemsPanel, 0, UiUtil.columnHeader("Product"), UiUtil.columnHeader("Quantity"),
+                    UiUtil.columnHeader("Unit Price"), UiUtil.columnHeader("Subtotal"));
             for (int i = 0; i < lines.size(); i++) {
                 OrderLine line = lines.get(i);
                 JLabel name = new JLabel(line.getProductName());
@@ -84,7 +84,7 @@ public class ManageOrderScreen extends Screen {
                 }
                 JButton plusButton = new JButton("+");
                 JButton minusButton = new JButton("-");
-                JButton removeButton = new JButton("Remove");
+                JButton removeButton = UiUtil.dangerButton("Remove");
                 plusButton.addActionListener(e -> changeQuantity(line, 1));
                 minusButton.addActionListener(e -> changeQuantity(line, -1));
                 removeButton.addActionListener(e -> removeItem(line));
@@ -98,7 +98,7 @@ public class ManageOrderScreen extends Screen {
                         removeButton, removeHint);
             }
             JPanel listPanel = new JPanel(new BorderLayout());
-            listPanel.add(itemsPanel, BorderLayout.NORTH);
+            listPanel.add(UiUtil.row(itemsPanel), BorderLayout.NORTH);   // keeps the list on the left
             add(new JScrollPane(listPanel), BorderLayout.CENTER);
 
             JPanel actions = new JPanel();
@@ -125,7 +125,7 @@ public class ManageOrderScreen extends Screen {
                     (LocalTime) timeBox.getSelectedItem()));
             actions.add(UiUtil.row(new JLabel("New pick-up"), dateBox, timeBox, rescheduleButton));
 
-            JButton cancelButton = new JButton("Cancel Order");
+            JButton cancelButton = UiUtil.dangerButton("Cancel Order");
             cancelButton.addActionListener(e -> cancel());
             actions.add(UiUtil.row(cancelButton, backButton));
             add(actions, BorderLayout.SOUTH);

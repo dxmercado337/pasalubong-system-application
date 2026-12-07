@@ -61,9 +61,9 @@ public class OrderHistoryScreen extends Screen {
         });
 
         JButton applyButton = new JButton("Apply Filters");
-        JButton clearButton = new JButton("Clear Filters");
+        JButton clearButton = UiUtil.secondaryButton("Clear Filters");
         JButton openButton = new JButton("Open Details");
-        JButton backButton = new JButton("Back");
+        JButton backButton = UiUtil.secondaryButton("Back");
         applyButton.addActionListener(e -> applyFilters());
         clearButton.addActionListener(e -> clearFilters());
         openButton.addActionListener(e -> openSelected());

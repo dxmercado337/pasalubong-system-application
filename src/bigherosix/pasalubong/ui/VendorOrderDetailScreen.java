@@ -25,7 +25,7 @@ public class VendorOrderDetailScreen extends Screen {
     @Override
     public void refresh() {
         removeAll();
-        JButton backButton = new JButton("Back");
+        JButton backButton = UiUtil.secondaryButton("Back");
         backButton.addActionListener(e -> app.back());
 
         run(() -> {
@@ -61,7 +61,7 @@ public class VendorOrderDetailScreen extends Screen {
             }
             if (o.isOpen()) {
                 JButton completeButton = new JButton("Complete Pick-up");
-                JButton cancelButton = new JButton("Cancel Order");
+                JButton cancelButton = UiUtil.dangerButton("Cancel Order");
                 completeButton.addActionListener(e -> completePickup(o));
                 cancelButton.addActionListener(e -> cancel(o));
                 buttons.add(completeButton);

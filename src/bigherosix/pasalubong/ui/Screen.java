@@ -15,7 +15,10 @@ public abstract class Screen extends JPanel {
     protected Screen(MainApp app) {
         super(new BorderLayout(10, 10));
         this.app = app;
-        setBorder(BorderFactory.createEmptyBorder(15, 20, 15, 20));
+        // Each screen is a white card with a thin border; MainApp puts it on the mint page
+        setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(UiUtil.BORDER),
+                BorderFactory.createEmptyBorder(15, 20, 15, 20)));
     }
 
     // Reads the screen's data again; called when the screen is opened and when Back returns to it

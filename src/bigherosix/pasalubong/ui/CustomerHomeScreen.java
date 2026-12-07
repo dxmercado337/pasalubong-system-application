@@ -31,7 +31,7 @@ public class CustomerHomeScreen extends Screen {
     @Override
     public void refresh() {
         removeAll();
-        JButton logOutButton = new JButton("Log Out");
+        JButton logOutButton = UiUtil.secondaryButton("Log Out");
         logOutButton.addActionListener(e -> logOut());
         run(() -> {
             Customer customer = customerDAO.findById(conn(), customerId);

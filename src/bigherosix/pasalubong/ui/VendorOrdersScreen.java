@@ -71,7 +71,7 @@ public class VendorOrdersScreen extends Screen {
         JButton todayButton = new JButton("Today");
         JButton clearButton = new JButton("Show Open Orders");
         JButton openButton = new JButton("Open Details");
-        JButton backButton = new JButton("Back");
+        JButton backButton = UiUtil.secondaryButton("Back");
         applyButton.addActionListener(e -> applyFilters());
         todayButton.addActionListener(e -> {
             pickupFromField.setText(LocalDate.now().toString());

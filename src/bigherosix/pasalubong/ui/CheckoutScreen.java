@@ -54,7 +54,7 @@ public class CheckoutScreen extends Screen {
         this.customerId = customerId;
         this.cart = cart;
 
-        JButton backButton = new JButton("Back");
+        JButton backButton = UiUtil.secondaryButton("Back");
         placeButton.addActionListener(e -> placeOrder());
         backButton.addActionListener(e -> app.back());
 

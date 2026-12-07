@@ -26,7 +26,7 @@ public class VendorAccountScreen extends Screen {
     private final JPasswordField currentField = new JPasswordField(25);
     private final JPasswordField newField = new JPasswordField(25);
     private final JPasswordField confirmField = new JPasswordField(25);
-    private final JButton deleteButton = new JButton("Delete Account");
+    private final JButton deleteButton = UiUtil.dangerButton("Delete Account");
     private final JLabel deleteHint = UiUtil.hint(" ");
     private Vendor vendor;
 
@@ -36,7 +36,7 @@ public class VendorAccountScreen extends Screen {
 
         JButton saveButton = new JButton("Save Changes");
         JButton passwordButton = new JButton("Change Password");
-        JButton backButton = new JButton("Back");
+        JButton backButton = UiUtil.secondaryButton("Back");
         saveButton.addActionListener(e -> saveProfile());
         passwordButton.addActionListener(e -> changePassword());
         deleteButton.addActionListener(e -> deleteAccount());
@@ -52,7 +52,7 @@ public class VendorAccountScreen extends Screen {
                 "Account Status", statusLabel,
                 "Date Approved", approvedLabel));
         box.add(UiUtil.row(saveButton));
-        box.add(UiUtil.row(new JLabel("Change Password")));
+        box.add(UiUtil.row(UiUtil.subtitle("Change Password")));
         box.add(UiUtil.form(
                 "Current password", currentField,
                 "New password (at least 6 characters)", newField,

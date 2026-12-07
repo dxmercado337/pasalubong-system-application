@@ -31,8 +31,8 @@ public class CustomerAccountScreen extends Screen {
 
         JButton saveButton = new JButton("Save Changes");
         JButton passwordButton = new JButton("Change Password");
-        JButton deleteButton = new JButton("Delete Account");
-        JButton backButton = new JButton("Back");
+        JButton deleteButton = UiUtil.dangerButton("Delete Account");
+        JButton backButton = UiUtil.secondaryButton("Back");
         saveButton.addActionListener(e -> saveProfile());
         passwordButton.addActionListener(e -> changePassword());
         deleteButton.addActionListener(e -> deleteAccount());
@@ -47,7 +47,7 @@ public class CustomerAccountScreen extends Screen {
                 "Contact Number", contactField,
                 "Date Registered", registeredLabel));
         box.add(UiUtil.row(saveButton));
-        box.add(UiUtil.row(new JLabel("Change Password")));
+        box.add(UiUtil.row(UiUtil.subtitle("Change Password")));
         box.add(UiUtil.form(
                 "Current password", currentField,
                 "New password (at least 6 characters)", newField,

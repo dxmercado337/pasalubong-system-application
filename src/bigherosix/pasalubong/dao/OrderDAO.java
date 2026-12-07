@@ -258,69 +258,118 @@ public class OrderDAO {
     }
 
     // ---------- Customer changes to an order (UI-07) ----------
+    // Each change checks the rules in the same statement or transaction that saves it, so a payment,
+    // a vendor action or a change from another window cannot slip in between the check and the change.
+    // Each method returns false, and changes nothing, when the rules no longer allow the change.
 
-    // Reschedule and cancel: In Progress and at least 2 hours before pick-up (BR-09)
-    public boolean canReschedule(Connection conn, int orderId, int customerId) throws SQLException {
-        String sql = "SELECT 1 FROM preorder WHERE preorderid = ? AND customerid = ? AND orderstatus = 'In Progress' " +
-                "AND pickupdatetime >= NOW() + INTERVAL 2 HOUR";
-        return exists(conn, sql, orderId, customerId);
-    }
-
-    // Items and payment method: the same, and the payment must still be Pending (BR-09)
-    public boolean canEditItems(Connection conn, int orderId, int customerId) throws SQLException {
-        String sql = "SELECT 1 FROM preorder o JOIN payment y ON y.preorderid = o.preorderid " +
-                "WHERE o.preorderid = ? AND o.customerid = ? AND o.orderstatus = 'In Progress' " +
-                "AND o.pickupdatetime >= NOW() + INTERVAL 2 HOUR AND y.paymentstatus = 'Pending'";
-        return exists(conn, sql, orderId, customerId);
-    }
-
-    public void reschedule(Connection conn, int orderId, int customerId, LocalDateTime pickup) throws SQLException {
-        String sql = "UPDATE preorder SET pickupdatetime = ? WHERE preorderid = ? AND customerid = ?";
+    // Reschedule: In Progress and at least 2 hours before the current pick-up (BR-09)
+    public boolean reschedule(Connection conn, int orderId, int customerId, LocalDateTime pickup) throws SQLException {
+        String sql = "UPDATE preorder SET pickupdatetime = ? WHERE preorderid = ? AND customerid = ? " +
+                "AND orderstatus = 'In Progress' AND pickupdatetime >= NOW() + INTERVAL 2 HOUR";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setObject(1, pickup);
             ps.setInt(2, orderId);
             ps.setInt(3, customerId);
-            ps.executeUpdate();
+            return ps.executeUpdate() > 0;
         }
     }
 
-    public void updateQuantity(Connection conn, int orderId, int productId, int quantity) throws SQLException {
-        String sql = "UPDATE preorderdetail SET quantity = ? WHERE preorderid = ? AND productid = ?";
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, quantity);
-            ps.setInt(2, orderId);
-            ps.setInt(3, productId);
-            ps.executeUpdate();
-        }
+    public boolean updateQuantity(Connection conn, int orderId, int customerId, int productId, int quantity)
+            throws SQLException {
+        return changeOrder(conn, orderId, customerId, () -> {
+            String sql = "UPDATE preorderdetail SET quantity = ? WHERE preorderid = ? AND productid = ?";
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setInt(1, quantity);
+                ps.setInt(2, orderId);
+                ps.setInt(3, productId);
+                return ps.executeUpdate() > 0;
+            }
+        });
     }
 
     // trg_detail_same_stall checks that the product is active and from the order's stall
-    public void addLine(Connection conn, int orderId, int productId, BigDecimal unitPrice, int quantity)
+    public boolean addLine(Connection conn, int orderId, int customerId, int productId, BigDecimal unitPrice,
+                           int quantity) throws SQLException {
+        return changeOrder(conn, orderId, customerId, () -> {
+            String sql = "INSERT INTO preorderdetail (preorderid, productid, unitpriceatorder, quantity) VALUES (?, ?, ?, ?)";
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setInt(1, orderId);
+                ps.setInt(2, productId);
+                ps.setBigDecimal(3, unitPrice);
+                ps.setInt(4, quantity);
+                return ps.executeUpdate() > 0;
+            }
+        });
+    }
+
+    // The last item is never removed: an order without items is cancelled instead
+    public boolean removeLine(Connection conn, int orderId, int customerId, int productId) throws SQLException {
+        return changeOrder(conn, orderId, customerId, () -> {
+            if (countLines(conn, orderId) <= 1) {
+                return false;
+            }
+            String sql = "DELETE FROM preorderdetail WHERE preorderid = ? AND productid = ?";
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setInt(1, orderId);
+                ps.setInt(2, productId);
+                return ps.executeUpdate() > 0;
+            }
+        });
+    }
+
+    public boolean changePaymentMethod(Connection conn, int orderId, int customerId, String paymentMethod)
             throws SQLException {
-        String sql = "INSERT INTO preorderdetail (preorderid, productid, unitpriceatorder, quantity) VALUES (?, ?, ?, ?)";
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, orderId);
-            ps.setInt(2, productId);
-            ps.setBigDecimal(3, unitPrice);
-            ps.setInt(4, quantity);
-            ps.executeUpdate();
+        return changeOrder(conn, orderId, customerId, () -> {
+            String sql = "UPDATE payment SET paymentmethod = ? WHERE preorderid = ?";
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setString(1, paymentMethod);
+                ps.setInt(2, orderId);
+                return ps.executeUpdate() > 0;
+            }
+        });
+    }
+
+    // One change to an order's items or payment method; returns true if it was saved
+    private interface OrderChange {
+        boolean save() throws SQLException;
+    }
+
+    // Runs a change in one transaction. The order row is locked first, the same way sp_pay_order
+    // locks it, so the rules are checked on the latest data and nobody can change the order meanwhile.
+    private boolean changeOrder(Connection conn, int orderId, int customerId, OrderChange change)
+            throws SQLException {
+        conn.setAutoCommit(false);
+        try {
+            boolean saved = lockEditableOrder(conn, orderId, customerId) && change.save();
+            if (saved) {
+                conn.commit();
+            } else {
+                conn.rollback();
+            }
+            return saved;
+        } catch (SQLException | RuntimeException e) {
+            conn.rollback();
+            throw e;
+        } finally {
+            conn.setAutoCommit(true);
         }
     }
 
-    public void removeLine(Connection conn, int orderId, int productId) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement("DELETE FROM preorderdetail WHERE preorderid = ? AND productid = ?")) {
-            ps.setInt(1, orderId);
-            ps.setInt(2, productId);
-            ps.executeUpdate();
-        }
+    // Items and payment method: In Progress, at least 2 hours before pick-up, payment still Pending (BR-09)
+    private boolean lockEditableOrder(Connection conn, int orderId, int customerId) throws SQLException {
+        String sql = "SELECT 1 FROM preorder o JOIN payment y ON y.preorderid = o.preorderid " +
+                "WHERE o.preorderid = ? AND o.customerid = ? AND o.orderstatus = 'In Progress' " +
+                "AND o.pickupdatetime >= NOW() + INTERVAL 2 HOUR AND y.paymentstatus = 'Pending' FOR UPDATE";
+        return exists(conn, sql, orderId, customerId);
     }
 
-    public void changePaymentMethod(Connection conn, int orderId, String paymentMethod) throws SQLException {
-        String sql = "UPDATE payment SET paymentmethod = ? WHERE preorderid = ? AND paymentstatus = 'Pending'";
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, paymentMethod);
-            ps.setInt(2, orderId);
-            ps.executeUpdate();
+    private int countLines(Connection conn, int orderId) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement("SELECT COUNT(*) FROM preorderdetail WHERE preorderid = ?")) {
+            ps.setInt(1, orderId);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getInt(1);
+            }
         }
     }
 

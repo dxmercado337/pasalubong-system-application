@@ -107,7 +107,7 @@ public class CatalogScreen extends Screen {
                 maxPrice = null;
             }
             if (maxPrice == null || !Validator.isValidPrice(maxPrice)) {
-                UiUtil.showWarning(this, "Enter a maximum price above 0, or leave it blank.");
+                UiUtil.showWarning(this, "Enter a maximum price from 0.01 to 99,999,999.99, or leave it blank.");
                 return;
             }
         }

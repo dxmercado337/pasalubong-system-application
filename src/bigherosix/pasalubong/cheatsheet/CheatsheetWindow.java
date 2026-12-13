@@ -430,7 +430,23 @@ public final class CheatsheetWindow {
     }
 
     private JComponent matrixCard() {
-        matrix = new JTable(new MatrixModel());
+        matrix = new JTable(new MatrixModel()) {
+            // Fill the card when it is wide enough; when it is not, keep every column wide enough for
+            // "CRUD" and scroll sideways, so a cell's last letter (often the D) is never cut off
+            @Override
+            public boolean getScrollableTracksViewportWidth() {
+                return getParent() == null || getParent().getWidth() >= getColumnModel().getTotalColumnWidth()
+                        || getParent().getWidth() >= minimumTableWidth();
+            }
+
+            private int minimumTableWidth() {
+                int total = 0;
+                for (int c = 0; c < getColumnCount(); c++) {
+                    total += getColumnModel().getColumn(c).getMinWidth();
+                }
+                return total;
+            }
+        };
         matrix.setRowHeight(22);
         matrix.setCellSelectionEnabled(true);
         matrix.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
@@ -438,8 +454,11 @@ public final class CheatsheetWindow {
         matrix.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
         matrix.getColumnModel().getColumn(0).setPreferredWidth(110);
         matrix.getColumnModel().getColumn(0).setMinWidth(96);
+        // The widest cell is "CRUD"; measure it in the bold cell font so all four letters always show
+        int crud = matrix.getFontMetrics(matrix.getFont().deriveFont(Font.BOLD)).stringWidth("CRUD") + 6;
         for (int c = 1; c < matrix.getColumnCount(); c++) {
-            matrix.getColumnModel().getColumn(c).setPreferredWidth(32);
+            matrix.getColumnModel().getColumn(c).setMinWidth(crud);
+            matrix.getColumnModel().getColumn(c).setPreferredWidth(crud);
         }
         matrix.setDefaultRenderer(Object.class, new MatrixRenderer());
         // Narrow headers: the app's table header padding is too wide for 14 screen columns

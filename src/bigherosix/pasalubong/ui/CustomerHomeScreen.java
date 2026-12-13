@@ -20,6 +20,11 @@ public class CustomerHomeScreen extends Screen {
     private final int customerId;
     // The cart is kept in memory only, until checkout or log out
     private final List<CartItem> cart = new ArrayList<>();
+
+    // The cart, for a cheatsheet preset that opens the catalog from this home screen
+    List<CartItem> cart() {
+        return cart;
+    }
     private final CustomerDAO customerDAO = new CustomerDAO();
     private final OrderDAO orderDAO = new OrderDAO();
 

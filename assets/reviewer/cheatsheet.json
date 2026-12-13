@@ -1,0 +1,2391 @@
+{
+ "SCREENS": [
+  {
+   "id": "UI-01",
+   "name": "Main Portal & Login",
+   "who": "Everyone",
+   "file": "LoginScreen.java"
+  },
+  {
+   "id": "UI-02",
+   "name": "Registration",
+   "who": "Everyone",
+   "file": "RegisterScreen.java"
+  },
+  {
+   "id": "UI-03",
+   "name": "Customer Home",
+   "who": "Customer",
+   "file": "CustomerHomeScreen.java"
+  },
+  {
+   "id": "UI-04",
+   "name": "Browse Catalog & Cart",
+   "who": "Customer",
+   "file": "CatalogScreen.java, CartScreen.java"
+  },
+  {
+   "id": "UI-05",
+   "name": "Checkout",
+   "who": "Customer",
+   "file": "CheckoutScreen.java"
+  },
+  {
+   "id": "UI-06",
+   "name": "Order History",
+   "who": "Customer",
+   "file": "OrderHistoryScreen.java, OrderDetailScreen.java"
+  },
+  {
+   "id": "UI-07",
+   "name": "Manage Order",
+   "who": "Customer",
+   "file": "ManageOrderScreen.java"
+  },
+  {
+   "id": "UI-08",
+   "name": "Pay for Order",
+   "who": "Customer",
+   "file": "PayScreen.java"
+  },
+  {
+   "id": "UI-09",
+   "name": "Customer Account",
+   "who": "Customer",
+   "file": "CustomerAccountScreen.java"
+  },
+  {
+   "id": "UI-10",
+   "name": "Vendor Home",
+   "who": "Vendor",
+   "file": "VendorHomeScreen.java"
+  },
+  {
+   "id": "UI-11",
+   "name": "Stall Management",
+   "who": "Vendor",
+   "file": "StallScreen.java"
+  },
+  {
+   "id": "UI-12",
+   "name": "Product Management",
+   "who": "Vendor",
+   "file": "ProductScreen.java"
+  },
+  {
+   "id": "UI-13",
+   "name": "Vendor Orders",
+   "who": "Vendor",
+   "file": "VendorOrdersScreen.java, VendorOrderDetailScreen.java"
+  },
+  {
+   "id": "UI-14",
+   "name": "Vendor Account",
+   "who": "Vendor",
+   "file": "VendorAccountScreen.java"
+  }
+ ],
+ "ACTIONS": [
+  {
+   "id": "login-c",
+   "ui": "UI-01",
+   "name": "Customer logs in",
+   "rules": [
+    "BR-01"
+   ],
+   "what": "The app hashes the typed password with SHA-256 (PasswordUtil) and looks for a customer with that email and hash. Only the hash is ever compared, never the plain password.",
+   "steps": [
+    {
+     "java": "CustomerDAO.logIn",
+     "sql": "SELECT customerid, fullname, email, contactno, dateregistered FROM customer\nWHERE email = ? AND passwordhash = ?",
+     "ops": {
+      "customer": "R"
+     }
+    }
+   ],
+   "data": [
+    {
+     "t": "customer",
+     "op": "R",
+     "rows": [
+      [
+       11012,
+       "Rafael Domingo",
+       "rafdomingo21@gmail.com",
+       "60f6c3fd…",
+       "09228761234",
+       "2026-10-28 21:03:55"
+      ]
+     ],
+     "note": "rafdomingo21@gmail.com + SHA-256(\"rafael123\") matches, so Customer Home opens."
+    }
+   ],
+   "errors": [
+    "No row found: the screen says the email or password is wrong."
+   ]
+  },
+  {
+   "id": "login-v",
+   "ui": "UI-01",
+   "name": "Vendor logs in",
+   "rules": [
+    "BR-01",
+    "BR-02",
+    "BR-03"
+   ],
+   "what": "Same check on the vendor table. A vendor still in Ongoing Verification can log in, but Vendor Home only shows the \"under review\" banner and the account screen.",
+   "steps": [
+    {
+     "java": "VendorDAO.logIn",
+     "sql": "SELECT vendorid, ownername, email, contactno, accountstatus, dateregistered, dateapproved FROM vendor\nWHERE email = ? AND passwordhash = ?",
+     "ops": {
+      "vendor": "R"
+     }
+    }
+   ],
+   "data": [
+    {
+     "t": "vendor",
+     "op": "R",
+     "rows": [
+      [
+       10005,
+       "Ramon Garcia",
+       "ramongarciacoffee@gmail.com",
+       "9fbe8ce3…",
+       "09285551234",
+       "Verified",
+       "2026-08-29 13:05:18",
+       "2026-09-01 11:30:00"
+      ],
+      [
+       10010,
+       "Paolo Dizon",
+       "paolodizon.peanuts@gmail.com",
+       "a874dd4a…",
+       "09993456120",
+       "Ongoing Verification",
+       "2026-12-03 15:22:47",
+       null
+      ]
+     ],
+     "note": "Ramon is Verified, so he gets the full menu. Paolo is still Ongoing Verification."
+    }
+   ]
+  },
+  {
+   "id": "reg-c",
+   "ui": "UI-02",
+   "name": "Register a customer",
+   "rules": [
+    "BR-01"
+   ],
+   "what": "The app checks the email and contact number are not used yet, then inserts the new customer with the hashed password. MySQL also checks UNIQUE(email), UNIQUE(contactno) and the 09XXXXXXXXX pattern.",
+   "steps": [
+    {
+     "java": "CustomerDAO.isEmailTaken",
+     "sql": "SELECT 1 FROM customer WHERE email = ? AND customerid <> ?",
+     "ops": {
+      "customer": "R"
+     }
+    },
+    {
+     "java": "CustomerDAO.isContactNoTaken",
+     "sql": "SELECT 1 FROM customer WHERE contactno = ? AND customerid <> ?",
+     "ops": {
+      "customer": "R"
+     }
+    },
+    {
+     "java": "CustomerDAO.register",
+     "sql": "INSERT INTO customer (fullname, email, passwordhash, contactno, dateregistered)\nVALUES (?, ?, ?, ?, NOW())",
+     "ops": {
+      "customer": "C"
+     }
+    }
+   ],
+   "data": [
+    {
+     "t": "customer",
+     "op": "C",
+     "after": [
+      11017,
+      "Juan Dela Cruz",
+      "juan.dc@gmail.com",
+      "0b60603b…",
+      "09171234567",
+      "2026-12-15 10:00:00"
+     ]
+    }
+   ],
+   "errors": [
+    "Email or contact number already used: the screen stops before the INSERT.",
+    "Contact number not 11 digits starting with 09: rejected by the CHECK constraint."
+   ]
+  },
+  {
+   "id": "reg-v",
+   "ui": "UI-02",
+   "name": "Register a vendor",
+   "rules": [
+    "BR-01",
+    "BR-02"
+   ],
+   "what": "Same checks on the vendor table. A new vendor always starts as Ongoing Verification with no approval date, and waits for the platform owner (sp_verify_vendor, run outside the app).",
+   "steps": [
+    {
+     "java": "VendorDAO.isEmailTaken / isContactNoTaken",
+     "sql": "SELECT 1 FROM vendor WHERE email = ? AND vendorid <> ?\nSELECT 1 FROM vendor WHERE contactno = ? AND vendorid <> ?",
+     "ops": {
+      "vendor": "R"
+     }
+    },
+    {
+     "java": "VendorDAO.register",
+     "sql": "INSERT INTO vendor (ownername, email, passwordhash, contactno, accountstatus, dateregistered)\nVALUES (?, ?, ?, ?, 'Ongoing Verification', NOW())",
+     "ops": {
+      "vendor": "C"
+     }
+    }
+   ],
+   "data": [
+    {
+     "t": "vendor",
+     "op": "C",
+     "after": [
+      10012,
+      "Ana Bautista",
+      "ana.strawberries@gmail.com",
+      "0b60603b…",
+      "09181112222",
+      "Ongoing Verification",
+      "2026-12-15 10:00:00",
+      null
+     ]
+    }
+   ]
+  },
+  {
+   "id": "home-c",
+   "ui": "UI-03",
+   "name": "Open Customer Home",
+   "rules": [
+    "BR-10"
+   ],
+   "what": "Shows the customer’s name, how many open orders they have, and a reminder card for each online (QRPH or card) order that is still unpaid before pick-up.",
+   "steps": [
+    {
+     "java": "CustomerDAO.findById",
+     "sql": "SELECT customerid, fullname, email, contactno, dateregistered FROM customer WHERE customerid = ?",
+     "ops": {
+      "customer": "R"
+     }
+    },
+    {
+     "java": "OrderDAO.countOpenCustomerOrders",
+     "sql": "SELECT COUNT(*) FROM vw_order_summary\nWHERE customerid = ? AND orderstatus IN ('In Progress', 'Ready for Pickup')",
+     "view": "vw_order_summary"
+    },
+    {
+     "java": "OrderDAO.findOrdersNeedingPayment",
+     "sql": "SELECT s.* FROM vw_order_summary s\nWHERE s.customerid = ? AND s.orderstatus IN ('In Progress', 'Ready for Pickup')\n  AND s.paymentmethod <> 'Cash-in-Hand' AND s.paymentstatus = 'Pending'\n  AND s.pickupdatetime > NOW()",
+     "view": "vw_order_summary"
+    }
+   ],
+   "data": [
+    {
+     "t": "preorder",
+     "op": "R",
+     "rows": [
+      [
+       50084,
+       "2026-12-05 19:46:46",
+       "2026-12-24 09:00:00",
+       "In Progress",
+       null,
+       null,
+       11012,
+       206
+      ]
+     ]
+    },
+    {
+     "t": "payment",
+     "op": "R",
+     "rows": [
+      [
+       70084,
+       50084,
+       "QRPH",
+       "Pending",
+       null,
+       null,
+       null
+      ]
+     ],
+     "note": "Order 50084 is QRPH and still Pending, so Rafael sees a \"pay for this order\" reminder."
+    }
+   ]
+  },
+  {
+   "id": "browse",
+   "ui": "UI-04",
+   "name": "Browse and filter the catalog",
+   "rules": [
+    "BR-03"
+   ],
+   "what": "The catalog only reads from vw_catalog, which shows active products of active stalls owned by Verified vendors. Filters (category, town, stall, name, max price) are added to the WHERE clause.",
+   "steps": [
+    {
+     "java": "ProductDAO.findCategories",
+     "sql": "SELECT categoryid, categoryname FROM category ORDER BY categoryname",
+     "ops": {
+      "category": "R"
+     }
+    },
+    {
+     "java": "StallDAO.findCatalogStalls",
+     "sql": "SELECT * FROM stall WHERE stallid IN (SELECT stallid FROM vw_catalog) ORDER BY stallname",
+     "ops": {
+      "stall": "R"
+     },
+     "view": "vw_catalog"
+    },
+    {
+     "java": "ProductDAO.findCatalog",
+     "sql": "SELECT productid, productname, unitprice, categoryid, categoryname, stallid, stallname\nFROM vw_catalog WHERE 1 = 1 [AND categoryid = ?] [AND stalladdress LIKE ?]\n[AND stallid = ?] [AND productname LIKE ?] [AND unitprice <= ?]\nORDER BY stallname, productname",
+     "view": "vw_catalog"
+    }
+   ],
+   "data": [
+    {
+     "t": "product",
+     "op": "R",
+     "rows": [
+      [
+       126,
+       "Benguet Arabica Coffee Beans (250g)",
+       350,
+       1,
+       206,
+       3
+      ],
+      [
+       127,
+       "Sagada Dark Roast Ground Coffee (250g)",
+       380,
+       1,
+       206,
+       3
+      ]
+     ],
+     "note": "Filtered to Highland Brew Coffee Shop."
+    }
+   ]
+  },
+  {
+   "id": "cart",
+   "ui": "UI-04",
+   "name": "Add to cart",
+   "rules": [
+    "BR-06"
+   ],
+   "what": "The cart lives only in the app’s memory (CartScreen). Nothing is saved until checkout. The cart only accepts items from one stall, because one order has one pick-up stall.",
+   "steps": [
+    {
+     "java": "CartScreen (memory only)",
+     "sql": "-- no SQL: nothing is written to the database yet",
+     "ops": {}
+    }
+   ],
+   "data": []
+  },
+  {
+   "id": "checkout",
+   "ui": "UI-05",
+   "name": "Place the order",
+   "rules": [
+    "BR-06",
+    "BR-07",
+    "BR-08"
+   ],
+   "what": "First fn_valid_pickup checks the pick-up time (2 hours to 30 days ahead, inside store hours). Then one transaction saves the order, its line items and a Pending payment. If any insert fails, everything rolls back.",
+   "steps": [
+    {
+     "java": "ProductDAO.findCatalogProduct + StallDAO.findById",
+     "sql": "SELECT ... FROM vw_catalog WHERE productid = ?   -- re-reads each cart item\nSELECT s.*, v.ownername, v.contactno AS vendorcontact FROM stall s JOIN vendor v ... WHERE s.stallid = ?",
+     "view": "vw_catalog",
+     "note": "Prices are re-read at checkout, so the order saves the current price."
+    },
+    {
+     "java": "OrderDAO.isValidPickup",
+     "sql": "SELECT fn_valid_pickup(?, NOW(), ?)   -- reads stall.opentime, closetime",
+     "ops": {
+      "stall": "R"
+     }
+    },
+    {
+     "java": "OrderDAO.insertOrder",
+     "sql": "INSERT INTO preorder (preorderdatetime, pickupdatetime, orderstatus, customerid, stallid)\nVALUES (NOW(), ?, 'In Progress', ?, ?)",
+     "ops": {
+      "preorder": "C"
+     },
+     "rels": [
+      "custpre",
+      "stallpre"
+     ]
+    },
+    {
+     "java": "OrderDAO.insertLines",
+     "sql": "INSERT INTO preorderdetail (preorderid, productid, unitpriceatorder, quantity)\nVALUES (?, ?, ?, ?)   -- once per cart item",
+     "ops": {
+      "preorderdetail": "C"
+     },
+     "rels": [
+      "predet",
+      "proddet"
+     ],
+     "note": "BEFORE INSERT trigger trg_detail_same_stall checks the product is active and from the order’s stall."
+    },
+    {
+     "java": "OrderDAO.insertPendingPayment",
+     "sql": "INSERT INTO payment (preorderid, paymentmethod, paymentstatus)\nVALUES (?, ?, 'Pending')",
+     "ops": {
+      "payment": "C"
+     },
+     "rels": [
+      "prepay"
+     ]
+    }
+   ],
+   "data": [
+    {
+     "t": "preorder",
+     "op": "C",
+     "after": [
+      50087,
+      "2026-12-15 10:00:00",
+      "2026-12-20 15:00:00",
+      "In Progress",
+      null,
+      null,
+      11012,
+      206
+     ]
+    },
+    {
+     "t": "preorderdetail",
+     "op": "C",
+     "after": [
+      50087,
+      126,
+      350,
+      2
+     ]
+    },
+    {
+     "t": "preorderdetail",
+     "op": "C",
+     "after": [
+      50087,
+      127,
+      380,
+      1
+     ]
+    },
+    {
+     "t": "payment",
+     "op": "C",
+     "after": [
+      70087,
+      50087,
+      "QRPH",
+      "Pending",
+      null,
+      null,
+      null
+     ]
+    }
+   ],
+   "errors": [
+    "Pick-up less than 2 hours away, over 30 days, or outside 06:00–20:00: fn_valid_pickup returns 0 and nothing is saved.",
+    "Item from another stall or an inactive product: the trigger raises an error and the whole order rolls back."
+   ]
+  },
+  {
+   "id": "history",
+   "ui": "UI-06",
+   "name": "List my orders",
+   "rules": [],
+   "what": "Order History lists the customer’s orders from vw_order_summary, newest first, with optional filters for status, order date, pick-up date, stall and payment.",
+   "steps": [
+    {
+     "java": "OrderDAO.findCustomerOrders",
+     "sql": "SELECT s.*, s.pickupdatetime >= NOW() + INTERVAL 2 HOUR AS twohoursbefore, ...\nFROM vw_order_summary s WHERE s.customerid = ? [filters]\nORDER BY s.preorderdatetime DESC",
+     "view": "vw_order_summary"
+    }
+   ],
+   "data": [
+    {
+     "t": "preorder",
+     "op": "R",
+     "rows": [
+      [
+       50084,
+       "2026-12-05 19:46:46",
+       "2026-12-24 09:00:00",
+       "In Progress",
+       null,
+       null,
+       11012,
+       206
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "detail-c",
+   "ui": "UI-06",
+   "name": "Open order details",
+   "rules": [],
+   "what": "The details page shows the order header, its line items, and the stall with the vendor’s name and contact number, so the customer knows who to reach.",
+   "steps": [
+    {
+     "java": "OrderDAO.findCustomerOrder",
+     "sql": "SELECT s.* FROM vw_order_summary s WHERE s.preorderid = ? AND s.customerid = ?",
+     "view": "vw_order_summary"
+    },
+    {
+     "java": "OrderDAO.findLines",
+     "sql": "SELECT * FROM vw_order_lines WHERE preorderid = ? ORDER BY productname",
+     "view": "vw_order_lines"
+    },
+    {
+     "java": "StallDAO.findById",
+     "sql": "SELECT s.*, v.ownername, v.contactno AS vendorcontact\nFROM stall s JOIN vendor v ON v.vendorid = s.vendorid WHERE s.stallid = ?",
+     "ops": {
+      "stall": "R",
+      "vendor": "R"
+     },
+     "rels": [
+      "venstall"
+     ]
+    }
+   ],
+   "data": [
+    {
+     "t": "stall",
+     "op": "R",
+     "rows": [
+      [
+       206,
+       "Highland Brew Coffee Shop",
+       "Mines View Park, Baguio City",
+       "06:00:00",
+       "20:00:00",
+       1,
+       10005
+      ]
+     ]
+    },
+    {
+     "t": "vendor",
+     "op": "R",
+     "rows": [
+      [
+       10005,
+       "Ramon Garcia",
+       "ramongarciacoffee@gmail.com",
+       "9fbe8ce3…",
+       "09285551234",
+       "Verified",
+       "2026-08-29 13:05:18",
+       "2026-09-01 11:30:00"
+      ]
+     ],
+     "note": "Ramon Garcia, 09285551234, shown as the stall contact."
+    }
+   ]
+  },
+  {
+   "id": "mo-open",
+   "ui": "UI-07",
+   "name": "Open Manage Order",
+   "rules": [
+    "BR-09"
+   ],
+   "what": "Loads the order, its items, the total from fn_order_total, and the stall’s catalog (for adding items). The edit buttons only show when the order is In Progress, unpaid and at least 2 hours before pick-up.",
+   "steps": [
+    {
+     "java": "OrderDAO.findCustomerOrder",
+     "sql": "SELECT s.* FROM vw_order_summary s WHERE s.preorderid = ? AND s.customerid = ?",
+     "view": "vw_order_summary"
+    },
+    {
+     "java": "OrderDAO.findLines",
+     "sql": "SELECT * FROM vw_order_lines WHERE preorderid = ?",
+     "view": "vw_order_lines"
+    },
+    {
+     "java": "OrderDAO.getOrderTotal",
+     "sql": "SELECT fn_order_total(?)   -- SUM(unitpriceatorder * quantity)",
+     "ops": {
+      "preorderdetail": "R"
+     }
+    },
+    {
+     "java": "ProductDAO.findCatalog + StallDAO.findById",
+     "sql": "SELECT ... FROM vw_catalog WHERE stallid = ?\nSELECT s.*, v.ownername, ... FROM stall s JOIN vendor v ...",
+     "view": "vw_catalog"
+    }
+   ],
+   "data": [
+    {
+     "t": "preorderdetail",
+     "op": "R",
+     "rows": [
+      [
+       50084,
+       127,
+       380,
+       1
+      ]
+     ],
+     "note": "fn_order_total(50084) = 380.00"
+    }
+   ]
+  },
+  {
+   "id": "mo-resched",
+   "ui": "UI-07",
+   "name": "Reschedule pick-up",
+   "rules": [
+    "BR-07",
+    "BR-09"
+   ],
+   "what": "The new time is checked with fn_valid_pickup. The UPDATE itself repeats the rule in its WHERE clause, so it changes nothing if the order is no longer In Progress or is less than 2 hours away.",
+   "steps": [
+    {
+     "java": "OrderDAO.isValidPickup",
+     "sql": "SELECT fn_valid_pickup(?, NOW(), ?)",
+     "ops": {
+      "stall": "R"
+     }
+    },
+    {
+     "java": "OrderDAO.reschedule",
+     "sql": "UPDATE preorder SET pickupdatetime = ?\nWHERE preorderid = ? AND customerid = ?\n  AND orderstatus = 'In Progress' AND pickupdatetime >= NOW() + INTERVAL 2 HOUR",
+     "ops": {
+      "preorder": "U"
+     }
+    }
+   ],
+   "data": [
+    {
+     "t": "preorder",
+     "op": "U",
+     "before": [
+      50084,
+      "2026-12-05 19:46:46",
+      "2026-12-24 09:00:00",
+      "In Progress",
+      null,
+      null,
+      11012,
+      206
+     ],
+     "after": [
+      50084,
+      "2026-12-05 19:46:46",
+      "2026-12-23 16:00:00",
+      "In Progress",
+      null,
+      null,
+      11012,
+      206
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mo-qty",
+   "ui": "UI-07",
+   "name": "Change an item’s quantity",
+   "rules": [
+    "BR-09"
+   ],
+   "what": "Runs in a transaction. The order row is locked first (SELECT ... FOR UPDATE) to check it is still In Progress, unpaid and 2+ hours away; then the quantity is updated.",
+   "steps": [
+    {
+     "java": "OrderDAO.lockEditableOrder",
+     "sql": "SELECT 1 FROM preorder o JOIN payment y ON y.preorderid = o.preorderid\nWHERE o.preorderid = ? AND o.customerid = ? AND o.orderstatus = 'In Progress'\n  AND o.pickupdatetime >= NOW() + INTERVAL 2 HOUR AND y.paymentstatus = 'Pending' FOR UPDATE",
+     "ops": {
+      "preorder": "R",
+      "payment": "R"
+     },
+     "rels": [
+      "prepay"
+     ]
+    },
+    {
+     "java": "OrderDAO.updateQuantity",
+     "sql": "UPDATE preorderdetail SET quantity = ? WHERE preorderid = ? AND productid = ?",
+     "ops": {
+      "preorderdetail": "U"
+     }
+    }
+   ],
+   "data": [
+    {
+     "t": "preorderdetail",
+     "op": "U",
+     "before": [
+      50084,
+      127,
+      380,
+      1
+     ],
+     "after": [
+      50084,
+      127,
+      380,
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mo-add",
+   "ui": "UI-07",
+   "name": "Add an item",
+   "rules": [
+    "BR-06",
+    "BR-09"
+   ],
+   "what": "Same lock and check, then a new line item. The trigger makes sure the product is active and from the same stall as the order. The price is copied in as unitpriceatorder.",
+   "steps": [
+    {
+     "java": "OrderDAO.lockEditableOrder",
+     "sql": "SELECT 1 FROM preorder o JOIN payment y ... FOR UPDATE",
+     "ops": {
+      "preorder": "R",
+      "payment": "R"
+     },
+     "rels": [
+      "prepay"
+     ]
+    },
+    {
+     "java": "OrderDAO.addLine",
+     "sql": "INSERT INTO preorderdetail (preorderid, productid, unitpriceatorder, quantity)\nVALUES (?, ?, ?, ?)",
+     "ops": {
+      "preorderdetail": "C"
+     },
+     "rels": [
+      "predet",
+      "proddet"
+     ],
+     "note": "trg_detail_same_stall runs before the insert."
+    }
+   ],
+   "data": [
+    {
+     "t": "preorderdetail",
+     "op": "C",
+     "after": [
+      50084,
+      126,
+      350,
+      1
+     ]
+    }
+   ],
+   "errors": [
+    "Product from another stall: \"All items in one order must come from the same stall.\""
+   ]
+  },
+  {
+   "id": "mo-remove",
+   "ui": "UI-07",
+   "name": "Remove an item",
+   "rules": [
+    "BR-09"
+   ],
+   "what": "Same lock and check, then the app counts the items. The last item is never removed: an order with no items makes no sense, so the customer cancels the order instead.",
+   "steps": [
+    {
+     "java": "OrderDAO.lockEditableOrder",
+     "sql": "SELECT 1 FROM preorder o JOIN payment y ... FOR UPDATE",
+     "ops": {
+      "preorder": "R",
+      "payment": "R"
+     }
+    },
+    {
+     "java": "OrderDAO.countLines",
+     "sql": "SELECT COUNT(*) FROM preorderdetail WHERE preorderid = ?",
+     "ops": {
+      "preorderdetail": "R"
+     }
+    },
+    {
+     "java": "OrderDAO.removeLine",
+     "sql": "DELETE FROM preorderdetail WHERE preorderid = ? AND productid = ?",
+     "ops": {
+      "preorderdetail": "D"
+     }
+    }
+   ],
+   "data": [
+    {
+     "t": "preorderdetail",
+     "op": "D",
+     "before": [
+      50084,
+      126,
+      350,
+      1
+     ],
+     "note": "Example after \"Add an item\" put 126 in: allowed because 127 stays. In the screenshot the order has only 127, so its Remove is refused and the screen says \"Cancel the order instead.\""
+    }
+   ],
+   "errors": [
+    "Only 1 item left: nothing is deleted (this is why the ERD shows one or many)."
+   ]
+  },
+  {
+   "id": "mo-method",
+   "ui": "UI-07",
+   "name": "Change payment method",
+   "rules": [
+    "BR-09",
+    "BR-10"
+   ],
+   "what": "Same lock and check (payment must still be Pending), then only the method on the payment row changes.",
+   "steps": [
+    {
+     "java": "OrderDAO.lockEditableOrder",
+     "sql": "SELECT 1 FROM preorder o JOIN payment y ... FOR UPDATE",
+     "ops": {
+      "preorder": "R",
+      "payment": "R"
+     }
+    },
+    {
+     "java": "OrderDAO.changePaymentMethod",
+     "sql": "UPDATE payment SET paymentmethod = ? WHERE preorderid = ?",
+     "ops": {
+      "payment": "U"
+     }
+    }
+   ],
+   "data": [
+    {
+     "t": "payment",
+     "op": "U",
+     "before": [
+      70084,
+      50084,
+      "QRPH",
+      "Pending",
+      null,
+      null,
+      null
+     ],
+     "after": [
+      70084,
+      50084,
+      "Cash-in-Hand",
+      "Pending",
+      null,
+      null,
+      null
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mo-cancel",
+   "ui": "UI-07",
+   "name": "Cancel the order (customer)",
+   "rules": [
+    "BR-11",
+    "BR-13"
+   ],
+   "what": "Calls sp_cancel_order. It locks the order, checks it belongs to this customer, is In Progress and is at least 2 hours before pick-up. A Paid payment becomes Refunded; a Pending payment row is deleted. The order is kept as history.",
+   "steps": [
+    {
+     "java": "OrderDAO.cancelOrder",
+     "sql": "CALL sp_cancel_order(?, 'Customer', ?)",
+     "ops": {},
+     "note": "Inside the procedure:"
+    },
+    {
+     "java": "sp_cancel_order (lock)",
+     "sql": "SELECT o.orderstatus, o.pickupdatetime, o.customerid, s.vendorid\nFROM preorder o JOIN stall s ON s.stallid = o.stallid WHERE o.preorderid = ? FOR UPDATE",
+     "ops": {
+      "preorder": "R",
+      "stall": "R"
+     },
+     "rels": [
+      "stallpre"
+     ]
+    },
+    {
+     "java": "sp_cancel_order (payment)",
+     "sql": "UPDATE payment SET paymentstatus = 'Refunded' WHERE preorderid = ? AND paymentstatus = 'Paid';\nDELETE FROM payment WHERE preorderid = ? AND paymentstatus = 'Pending';",
+     "ops": {
+      "payment": "UD"
+     },
+     "rels": [
+      "prepay"
+     ]
+    },
+    {
+     "java": "sp_cancel_order (order)",
+     "sql": "UPDATE preorder SET orderstatus = 'Cancelled', cancelledby = 'Customer' WHERE preorderid = ?",
+     "ops": {
+      "preorder": "U"
+     }
+    }
+   ],
+   "data": [
+    {
+     "t": "preorder",
+     "op": "U",
+     "before": [
+      50084,
+      "2026-12-05 19:46:46",
+      "2026-12-24 09:00:00",
+      "In Progress",
+      null,
+      null,
+      11012,
+      206
+     ],
+     "after": [
+      50084,
+      "2026-12-05 19:46:46",
+      "2026-12-24 09:00:00",
+      "Cancelled",
+      null,
+      "Customer",
+      11012,
+      206
+     ]
+    },
+    {
+     "t": "payment",
+     "op": "D",
+     "before": [
+      70084,
+      50084,
+      "QRPH",
+      "Pending",
+      null,
+      null,
+      null
+     ],
+     "note": "Order 50084 was still unpaid, so its Pending payment is deleted. If it had been Paid, the row would stay and become Refunded."
+    }
+   ],
+   "errors": [
+    "Order is Ready for Pickup or later: \"Only In Progress orders can be cancelled by the customer.\"",
+    "Less than 2 hours before pick-up: \"Orders can only be cancelled until 2 hours before pick-up.\""
+   ]
+  },
+  {
+   "id": "pay",
+   "ui": "UI-08",
+   "name": "Pay online (QRPH or card)",
+   "rules": [
+    "BR-10"
+   ],
+   "what": "Shows the order and items, then calls sp_pay_order with a reference number. The procedure locks the order and payment, checks every rule, and saves the amount from fn_order_total.",
+   "steps": [
+    {
+     "java": "OrderDAO.findCustomerOrder + findLines",
+     "sql": "SELECT s.* FROM vw_order_summary s WHERE s.preorderid = ? AND s.customerid = ?\nSELECT * FROM vw_order_lines WHERE preorderid = ?",
+     "view": "vw_order_summary",
+     "extraView": "vw_order_lines"
+    },
+    {
+     "java": "OrderDAO.payOrder",
+     "sql": "CALL sp_pay_order(?, ?, ?)",
+     "ops": {},
+     "note": "Inside the procedure:"
+    },
+    {
+     "java": "sp_pay_order (lock)",
+     "sql": "SELECT o.orderstatus, o.pickupdatetime, y.paymentmethod, y.paymentstatus\nFROM preorder o JOIN payment y ON y.preorderid = o.preorderid\nWHERE o.preorderid = ? AND o.customerid = ? FOR UPDATE",
+     "ops": {
+      "preorder": "R",
+      "payment": "R"
+     },
+     "rels": [
+      "prepay"
+     ]
+    },
+    {
+     "java": "sp_pay_order (save)",
+     "sql": "UPDATE payment SET paymentstatus = 'Paid', amount = fn_order_total(?),\n  referenceno = ?, paiddatetime = NOW() WHERE preorderid = ?",
+     "ops": {
+      "payment": "U",
+      "preorderdetail": "R"
+     }
+    }
+   ],
+   "data": [
+    {
+     "t": "payment",
+     "op": "U",
+     "before": [
+      70084,
+      50084,
+      "QRPH",
+      "Pending",
+      null,
+      null,
+      null
+     ],
+     "after": [
+      70084,
+      50084,
+      "QRPH",
+      "Paid",
+      380,
+      "QR-261215-480213",
+      "2026-12-15 10:00:00"
+     ]
+    }
+   ],
+   "errors": [
+    "Cash-in-Hand order: \"Cash-in-Hand orders are paid at the stall.\"",
+    "Already paid: \"This order is already paid.\"",
+    "Past the pick-up time: \"Online payment must be made before the pick-up time.\""
+   ]
+  },
+  {
+   "id": "acct-c-edit",
+   "ui": "UI-09",
+   "name": "Edit profile",
+   "rules": [
+    "BR-01"
+   ],
+   "what": "Checks the new email and contact number are not used by another customer, then updates the row.",
+   "steps": [
+    {
+     "java": "CustomerDAO.findById / isEmailTaken / isContactNoTaken",
+     "sql": "SELECT ... FROM customer WHERE customerid = ?\nSELECT 1 FROM customer WHERE email = ? AND customerid <> ?",
+     "ops": {
+      "customer": "R"
+     }
+    },
+    {
+     "java": "CustomerDAO.updateProfile",
+     "sql": "UPDATE customer SET fullname = ?, email = ?, contactno = ? WHERE customerid = ?",
+     "ops": {
+      "customer": "U"
+     }
+    }
+   ],
+   "data": [
+    {
+     "t": "customer",
+     "op": "U",
+     "before": [
+      11012,
+      "Rafael Domingo",
+      "rafdomingo21@gmail.com",
+      "60f6c3fd…",
+      "09228761234",
+      "2026-10-28 21:03:55"
+     ],
+     "after": [
+      11012,
+      "Rafael Domingo",
+      "rafdomingo21@gmail.com",
+      "60f6c3fd…",
+      "09228769999",
+      "2026-10-28 21:03:55"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "acct-c-pw",
+   "ui": "UI-09",
+   "name": "Change password",
+   "rules": [
+    "BR-01"
+   ],
+   "what": "The old password must match first. Only the new SHA-256 hash is saved.",
+   "steps": [
+    {
+     "java": "CustomerDAO.isPasswordCorrect",
+     "sql": "SELECT 1 FROM customer WHERE customerid = ? AND passwordhash = ?",
+     "ops": {
+      "customer": "R"
+     }
+    },
+    {
+     "java": "CustomerDAO.changePassword",
+     "sql": "UPDATE customer SET passwordhash = ? WHERE customerid = ?",
+     "ops": {
+      "customer": "U"
+     }
+    }
+   ],
+   "data": [
+    {
+     "t": "customer",
+     "op": "U",
+     "before": [
+      11012,
+      "Rafael Domingo",
+      "rafdomingo21@gmail.com",
+      "60f6c3fd…",
+      "09228761234",
+      "2026-10-28 21:03:55"
+     ],
+     "after": [
+      11012,
+      "Rafael Domingo",
+      "rafdomingo21@gmail.com",
+      "0b60603b…",
+      "09228761234",
+      "2026-10-28 21:03:55"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "acct-c-del",
+   "ui": "UI-09",
+   "name": "Delete account",
+   "rules": [
+    "BR-14"
+   ],
+   "what": "Allowed only if the customer has never ordered. Otherwise the account is kept, because deleting it would erase order history. The FK (ON DELETE RESTRICT) would also refuse it.",
+   "steps": [
+    {
+     "java": "CustomerDAO.hasOrders",
+     "sql": "SELECT 1 FROM preorder WHERE customerid = ? LIMIT 1",
+     "ops": {
+      "preorder": "R"
+     },
+     "rels": [
+      "custpre"
+     ]
+    },
+    {
+     "java": "CustomerDAO.delete",
+     "sql": "DELETE FROM customer WHERE customerid = ?",
+     "ops": {
+      "customer": "D"
+     }
+    }
+   ],
+   "data": [
+    {
+     "t": "customer",
+     "op": "D",
+     "before": [
+      11007,
+      "Beatrice Gomez",
+      "bea.gomez@gmail.com",
+      "9f010711…",
+      "09351112233",
+      "2026-10-14 11:20:10"
+     ],
+     "note": "Beatrice has no orders, so she can delete her account. Rafael could not."
+    }
+   ],
+   "errors": [
+    "Has orders: the screen explains why and nothing is deleted."
+   ]
+  },
+  {
+   "id": "home-v",
+   "ui": "UI-10",
+   "name": "Open Vendor Home",
+   "rules": [
+    "BR-02",
+    "BR-03"
+   ],
+   "what": "Shows the vendor’s status and two summary cards: open orders, and pick-ups today. An unverified vendor sees an \"under review\" banner instead of the menu.",
+   "steps": [
+    {
+     "java": "VendorDAO.findById",
+     "sql": "SELECT vendorid, ownername, ... FROM vendor WHERE vendorid = ?",
+     "ops": {
+      "vendor": "R"
+     }
+    },
+    {
+     "java": "OrderDAO.countOpenVendorOrders / countTodayPickups",
+     "sql": "SELECT COUNT(*) FROM vw_order_summary\nWHERE vendorid = ? AND orderstatus IN ('In Progress', 'Ready for Pickup')\n  [AND DATE(pickupdatetime) = CURDATE()]",
+     "view": "vw_order_summary"
+    }
+   ],
+   "data": [
+    {
+     "t": "vendor",
+     "op": "R",
+     "rows": [
+      [
+       10005,
+       "Ramon Garcia",
+       "ramongarciacoffee@gmail.com",
+       "9fbe8ce3…",
+       "09285551234",
+       "Verified",
+       "2026-08-29 13:05:18",
+       "2026-09-01 11:30:00"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "stall-list",
+   "ui": "UI-11",
+   "name": "List my stalls",
+   "rules": [],
+   "what": "Each stall is shown with how many products, orders and open orders it has. These counts decide which buttons (Close, Delete) are allowed.",
+   "steps": [
+    {
+     "java": "StallDAO.findByVendor",
+     "sql": "SELECT s.*,\n (SELECT COUNT(*) FROM product p WHERE p.stallid = s.stallid) AS productcount,\n (SELECT COUNT(*) FROM preorder o WHERE o.stallid = s.stallid) AS ordercount,\n (SELECT COUNT(*) FROM preorder o WHERE o.stallid = s.stallid AND o.orderstatus IN (...)) AS openordercount\nFROM stall s WHERE s.vendorid = ? ORDER BY s.stallname",
+     "ops": {
+      "stall": "R",
+      "product": "R",
+      "preorder": "R"
+     },
+     "rels": [
+      "stallprod",
+      "stallpre"
+     ]
+    }
+   ],
+   "data": [
+    {
+     "t": "stall",
+     "op": "R",
+     "rows": [
+      [
+       206,
+       "Highland Brew Coffee Shop",
+       "Mines View Park, Baguio City",
+       "06:00:00",
+       "20:00:00",
+       1,
+       10005
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "stall-add",
+   "ui": "UI-11",
+   "name": "Add a stall",
+   "rules": [
+    "BR-03"
+   ],
+   "what": "Checks the stall name is unique, then inserts it as active. MySQL also checks closetime is after opentime.",
+   "steps": [
+    {
+     "java": "StallDAO.isNameTaken",
+     "sql": "SELECT 1 FROM stall WHERE stallname = ? AND stallid <> ?",
+     "ops": {
+      "stall": "R"
+     }
+    },
+    {
+     "java": "StallDAO.add",
+     "sql": "INSERT INTO stall (stallname, stalladdress, opentime, closetime, isactive, vendorid)\nVALUES (?, ?, ?, ?, 1, ?)",
+     "ops": {
+      "stall": "C"
+     },
+     "rels": [
+      "venstall"
+     ]
+    }
+   ],
+   "data": [
+    {
+     "t": "stall",
+     "op": "C",
+     "after": [
+      211,
+      "Highland Brew Session Road",
+      "Session Road, Baguio City",
+      "07:00:00",
+      "19:00:00",
+      1,
+      10005
+     ]
+    }
+   ]
+  },
+  {
+   "id": "stall-hours",
+   "ui": "UI-11",
+   "name": "Change store hours",
+   "rules": [
+    "BR-07"
+   ],
+   "what": "Before saving, the app warns the vendor about open orders whose pick-up time would fall outside the new hours, showing the customer, item count and payment of each.",
+   "steps": [
+    {
+     "java": "OrderDAO.findOpenOrdersOutsideHours",
+     "sql": "SELECT s.* FROM vw_order_summary s\nWHERE s.stallid = ? AND s.orderstatus IN ('In Progress', 'Ready for Pickup')\n  AND (TIME(s.pickupdatetime) < ? OR TIME(s.pickupdatetime) > ?)",
+     "view": "vw_order_summary"
+    },
+    {
+     "java": "StallDAO.update",
+     "sql": "UPDATE stall SET stallname = ?, stalladdress = ?, opentime = ?, closetime = ?\nWHERE stallid = ? AND vendorid = ?",
+     "ops": {
+      "stall": "U"
+     }
+    }
+   ],
+   "data": [
+    {
+     "t": "stall",
+     "op": "U",
+     "before": [
+      206,
+      "Highland Brew Coffee Shop",
+      "Mines View Park, Baguio City",
+      "06:00:00",
+      "20:00:00",
+      1,
+      10005
+     ],
+     "after": [
+      206,
+      "Highland Brew Coffee Shop",
+      "Mines View Park, Baguio City",
+      "10:00:00",
+      "20:00:00",
+      1,
+      10005
+     ]
+    },
+    {
+     "t": "preorder",
+     "op": "R",
+     "rows": [
+      [
+       50084,
+       "2026-12-05 19:46:46",
+       "2026-12-24 09:00:00",
+       "In Progress",
+       null,
+       null,
+       11012,
+       206
+      ]
+     ],
+     "note": "Order 50084 is picked up at 09:00, before the new 10:00 opening, so the vendor is warned first."
+    }
+   ]
+  },
+  {
+   "id": "stall-close",
+   "ui": "UI-11",
+   "name": "Close a stall",
+   "rules": [
+    "BR-04"
+   ],
+   "what": "Closing sets isactive = 0, so its products leave the catalog. The UPDATE only runs if the stall has no open orders.",
+   "steps": [
+    {
+     "java": "StallDAO.close",
+     "sql": "UPDATE stall SET isactive = 0 WHERE stallid = ? AND vendorid = ?\n  AND NOT EXISTS (SELECT 1 FROM preorder WHERE stallid = ?\n                  AND orderstatus IN ('In Progress', 'Ready for Pickup'))",
+     "ops": {
+      "stall": "U",
+      "preorder": "R"
+     },
+     "rels": [
+      "stallpre"
+     ]
+    }
+   ],
+   "data": [
+    {
+     "t": "stall",
+     "op": "U",
+     "before": [
+      204,
+      "Caroline's Souvenirs",
+      "Magsaysay Avenue, Baguio City",
+      "09:00:00",
+      "21:00:00",
+      1,
+      10003
+     ],
+     "after": [
+      204,
+      "Caroline's Souvenirs",
+      "Magsaysay Avenue, Baguio City",
+      "09:00:00",
+      "21:00:00",
+      0,
+      10003
+     ],
+     "note": "Only works once order 50070 is completed or cancelled."
+    }
+   ],
+   "errors": [
+    "Open orders exist: 0 rows updated, and the screen says to finish or cancel them first."
+   ]
+  },
+  {
+   "id": "stall-del",
+   "ui": "UI-11",
+   "name": "Delete a stall",
+   "rules": [
+    "BR-14"
+   ],
+   "what": "Only a stall with no products and no orders can be deleted (e.g. one added by mistake). Otherwise the vendor closes it. ON DELETE RESTRICT on product.stallid and preorder.stallid also blocks it.",
+   "steps": [
+    {
+     "java": "StallDAO.delete",
+     "sql": "DELETE FROM stall WHERE stallid = ? AND vendorid = ?",
+     "ops": {
+      "stall": "D"
+     }
+    }
+   ],
+   "data": [
+    {
+     "t": "stall",
+     "op": "D",
+     "before": [
+      211,
+      "Highland Brew Session Road",
+      "Session Road, Baguio City",
+      "07:00:00",
+      "19:00:00",
+      1,
+      10005
+     ]
+    }
+   ]
+  },
+  {
+   "id": "prod-list",
+   "ui": "UI-12",
+   "name": "List my products",
+   "rules": [],
+   "what": "Shows every product of the vendor’s stalls, active or not, with its category.",
+   "steps": [
+    {
+     "java": "ProductDAO.findByVendor",
+     "sql": "SELECT p.productid, p.productname, p.unitprice, p.isactive, p.categoryid, c.categoryname, p.stallid, s.stallname\nFROM product p JOIN category c ON c.categoryid = p.categoryid\nJOIN stall s ON s.stallid = p.stallid WHERE s.vendorid = ?",
+     "ops": {
+      "product": "R",
+      "category": "R",
+      "stall": "R"
+     },
+     "rels": [
+      "catprod",
+      "stallprod"
+     ]
+    },
+    {
+     "java": "StallDAO.findByVendor + findCategories",
+     "sql": "(stall list with counts) / SELECT categoryid, categoryname FROM category",
+     "ops": {
+      "stall": "R",
+      "category": "R",
+      "product": "R",
+      "preorder": "R"
+     }
+    }
+   ],
+   "data": [
+    {
+     "t": "product",
+     "op": "R",
+     "rows": [
+      [
+       126,
+       "Benguet Arabica Coffee Beans (250g)",
+       350,
+       1,
+       206,
+       3
+      ],
+      [
+       127,
+       "Sagada Dark Roast Ground Coffee (250g)",
+       380,
+       1,
+       206,
+       3
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "prod-add",
+   "ui": "UI-12",
+   "name": "Add a product",
+   "rules": [
+    "BR-05"
+   ],
+   "what": "Name must be unique within the stall; price must be above 0 (CHECK). New products start active.",
+   "steps": [
+    {
+     "java": "ProductDAO.isNameTaken",
+     "sql": "SELECT 1 FROM product WHERE stallid = ? AND productname = ? AND productid <> ?",
+     "ops": {
+      "product": "R"
+     }
+    },
+    {
+     "java": "ProductDAO.add",
+     "sql": "INSERT INTO product (productname, unitprice, isactive, stallid, categoryid) VALUES (?, ?, 1, ?, ?)",
+     "ops": {
+      "product": "C"
+     },
+     "rels": [
+      "stallprod",
+      "catprod"
+     ]
+    }
+   ],
+   "data": [
+    {
+     "t": "product",
+     "op": "C",
+     "after": [
+      145,
+      "Kapeng Barako Ground Coffee (250g)",
+      300,
+      1,
+      206,
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "id": "prod-edit",
+   "ui": "UI-12",
+   "name": "Change a price",
+   "rules": [
+    "BR-05"
+   ],
+   "what": "Only the product row changes. Old orders keep their unitpriceatorder, so their totals never change.",
+   "steps": [
+    {
+     "java": "ProductDAO.update",
+     "sql": "UPDATE product p JOIN stall s ON s.stallid = p.stallid\nSET p.productname = ?, p.unitprice = ?, p.categoryid = ?\nWHERE p.productid = ? AND s.vendorid = ?",
+     "ops": {
+      "product": "U",
+      "stall": "R"
+     },
+     "rels": [
+      "stallprod"
+     ]
+    }
+   ],
+   "data": [
+    {
+     "t": "product",
+     "op": "U",
+     "before": [
+      127,
+      "Sagada Dark Roast Ground Coffee (250g)",
+      380,
+      1,
+      206,
+      3
+     ],
+     "after": [
+      127,
+      "Sagada Dark Roast Ground Coffee (250g)",
+      400,
+      1,
+      206,
+      3
+     ]
+    },
+    {
+     "t": "preorderdetail",
+     "op": "R",
+     "rows": [
+      [
+       50084,
+       127,
+       380,
+       1
+      ]
+     ],
+     "note": "Order 50084 still says 380.00."
+    }
+   ]
+  },
+  {
+   "id": "prod-deact",
+   "ui": "UI-12",
+   "name": "Deactivate a product",
+   "rules": [
+    "BR-03"
+   ],
+   "what": "Hides the product from the catalog without losing history. The app first counts open orders that contain it, to warn the vendor.",
+   "steps": [
+    {
+     "java": "ProductDAO.countOpenOrdersWith",
+     "sql": "SELECT COUNT(*) FROM preorderdetail d JOIN preorder o ON o.preorderid = d.preorderid\nWHERE d.productid = ? AND o.orderstatus IN ('In Progress', 'Ready for Pickup')",
+     "ops": {
+      "preorderdetail": "R",
+      "preorder": "R"
+     },
+     "rels": [
+      "predet"
+     ]
+    },
+    {
+     "java": "ProductDAO.setActive",
+     "sql": "UPDATE product p JOIN stall s ON s.stallid = p.stallid SET p.isactive = ?\nWHERE p.productid = ? AND s.vendorid = ?",
+     "ops": {
+      "product": "U"
+     }
+    }
+   ],
+   "data": [
+    {
+     "t": "product",
+     "op": "U",
+     "before": [
+      127,
+      "Sagada Dark Roast Ground Coffee (250g)",
+      380,
+      1,
+      206,
+      3
+     ],
+     "after": [
+      127,
+      "Sagada Dark Roast Ground Coffee (250g)",
+      380,
+      0,
+      206,
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "id": "prod-del",
+   "ui": "UI-12",
+   "name": "Delete a product",
+   "rules": [
+    "BR-14"
+   ],
+   "what": "Only a product that was never ordered can be deleted. Product 127 was ordered 6 times, so the vendor is told to deactivate it instead.",
+   "steps": [
+    {
+     "java": "ProductDAO.wasOrdered",
+     "sql": "SELECT 1 FROM preorderdetail WHERE productid = ? LIMIT 1",
+     "ops": {
+      "preorderdetail": "R"
+     },
+     "rels": [
+      "proddet"
+     ]
+    },
+    {
+     "java": "ProductDAO.delete",
+     "sql": "DELETE p FROM product p JOIN stall s ON s.stallid = p.stallid\nWHERE p.productid = ? AND s.vendorid = ?",
+     "ops": {
+      "product": "D"
+     }
+    }
+   ],
+   "data": [
+    {
+     "t": "product",
+     "op": "D",
+     "before": [
+      145,
+      "Kapeng Barako Ground Coffee (250g)",
+      300,
+      1,
+      206,
+      3
+     ],
+     "note": "The new product from \"Add a product\" was never ordered, so it can be deleted."
+    }
+   ],
+   "errors": [
+    "Already ordered: nothing is deleted."
+   ]
+  },
+  {
+   "id": "vo-list",
+   "ui": "UI-13",
+   "name": "List orders",
+   "rules": [],
+   "what": "Orders of all the vendor’s stalls from vw_order_summary, soonest pick-up first, with filters (status, dates, stall, customer name, payment).",
+   "steps": [
+    {
+     "java": "OrderDAO.findVendorOrders",
+     "sql": "SELECT s.* FROM vw_order_summary s WHERE s.vendorid = ? [filters]\nORDER BY s.pickupdatetime ASC",
+     "view": "vw_order_summary"
+    },
+    {
+     "java": "StallDAO.findByVendor",
+     "sql": "(stall list for the stall filter)",
+     "ops": {
+      "stall": "R",
+      "product": "R",
+      "preorder": "R"
+     }
+    },
+    {
+     "java": "OrderDAO.findVendorOrder + findLines",
+     "sql": "SELECT s.* FROM vw_order_summary s WHERE s.preorderid = ? AND s.vendorid = ?\nSELECT * FROM vw_order_lines WHERE preorderid = ?",
+     "view": "vw_order_lines"
+    }
+   ],
+   "data": [
+    {
+     "t": "preorder",
+     "op": "R",
+     "rows": [
+      [
+       50084,
+       "2026-12-05 19:46:46",
+       "2026-12-24 09:00:00",
+       "In Progress",
+       null,
+       null,
+       11012,
+       206
+      ],
+      [
+       50070,
+       "2026-11-26 20:12:05",
+       "2026-12-24 19:30:00",
+       "In Progress",
+       null,
+       null,
+       11011,
+       204
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "vo-ready",
+   "ui": "UI-13",
+   "name": "Mark Ready for Pickup",
+   "rules": [
+    "BR-12"
+   ],
+   "what": "One UPDATE that also checks the order is In Progress and belongs to one of this vendor’s stalls.",
+   "steps": [
+    {
+     "java": "OrderDAO.markReady",
+     "sql": "UPDATE preorder o JOIN stall s ON s.stallid = o.stallid\nSET o.orderstatus = 'Ready for Pickup'\nWHERE o.preorderid = ? AND s.vendorid = ? AND o.orderstatus = 'In Progress'",
+     "ops": {
+      "preorder": "U",
+      "stall": "R"
+     },
+     "rels": [
+      "stallpre"
+     ]
+    }
+   ],
+   "data": [
+    {
+     "t": "preorder",
+     "op": "U",
+     "before": [
+      50070,
+      "2026-11-26 20:12:05",
+      "2026-12-24 19:30:00",
+      "In Progress",
+      null,
+      null,
+      11011,
+      204
+     ],
+     "after": [
+      50070,
+      "2026-11-26 20:12:05",
+      "2026-12-24 19:30:00",
+      "Ready for Pickup",
+      null,
+      null,
+      11011,
+      204
+     ]
+    }
+   ]
+  },
+  {
+   "id": "vo-complete",
+   "ui": "UI-13",
+   "name": "Complete the pick-up",
+   "rules": [
+    "BR-10",
+    "BR-12",
+    "BR-13"
+   ],
+   "what": "Calls sp_complete_pickup. An online order must already be Paid. A cash order is recorded as Paid at this moment, with the amount from fn_order_total. Then the order becomes Completed with the pick-up time.",
+   "steps": [
+    {
+     "java": "OrderDAO.completePickup",
+     "sql": "CALL sp_complete_pickup(?, ?)",
+     "ops": {},
+     "note": "Inside the procedure:"
+    },
+    {
+     "java": "sp_complete_pickup (lock)",
+     "sql": "SELECT o.orderstatus, s.vendorid, y.paymentmethod, y.paymentstatus\nFROM preorder o JOIN stall s ON s.stallid = o.stallid\nLEFT JOIN payment y ON y.preorderid = o.preorderid WHERE o.preorderid = ? FOR UPDATE",
+     "ops": {
+      "preorder": "R",
+      "stall": "R",
+      "payment": "R"
+     },
+     "rels": [
+      "stallpre",
+      "prepay"
+     ]
+    },
+    {
+     "java": "sp_complete_pickup (cash only)",
+     "sql": "UPDATE payment SET paymentstatus = 'Paid', amount = fn_order_total(?), paiddatetime = NOW()\nWHERE preorderid = ?",
+     "ops": {
+      "payment": "U",
+      "preorderdetail": "R"
+     }
+    },
+    {
+     "java": "sp_complete_pickup (order)",
+     "sql": "UPDATE preorder SET orderstatus = 'Completed', pickedupdatetime = NOW() WHERE preorderid = ?",
+     "ops": {
+      "preorder": "U"
+     }
+    }
+   ],
+   "data": [
+    {
+     "t": "payment",
+     "op": "U",
+     "before": [
+      70070,
+      50070,
+      "Cash-in-Hand",
+      "Pending",
+      null,
+      null,
+      null
+     ],
+     "after": [
+      70070,
+      50070,
+      "Cash-in-Hand",
+      "Paid",
+      360,
+      null,
+      "2026-12-15 10:00:00"
+     ],
+     "note": "Cash: 4 × 90.00 = 360.00, recorded at the handover."
+    },
+    {
+     "t": "preorder",
+     "op": "U",
+     "before": [
+      50070,
+      "2026-11-26 20:12:05",
+      "2026-12-24 19:30:00",
+      "Ready for Pickup",
+      null,
+      null,
+      11011,
+      204
+     ],
+     "after": [
+      50070,
+      "2026-11-26 20:12:05",
+      "2026-12-24 19:30:00",
+      "Completed",
+      "2026-12-15 10:00:00",
+      null,
+      11011,
+      204
+     ]
+    }
+   ],
+   "errors": [
+    "Online order still Pending: \"Online order is not yet paid by the customer.\"",
+    "Already Completed or Cancelled: \"Only open orders can be completed.\""
+   ]
+  },
+  {
+   "id": "vo-cancel",
+   "ui": "UI-13",
+   "name": "Cancel the order (vendor)",
+   "rules": [
+    "BR-11",
+    "BR-12"
+   ],
+   "what": "Same sp_cancel_order, with cancelledby = ‘Vendor’. A vendor can cancel In Progress or Ready orders. A Paid online payment becomes Refunded.",
+   "steps": [
+    {
+     "java": "OrderDAO.cancelOrder",
+     "sql": "CALL sp_cancel_order(?, 'Vendor', ?)",
+     "ops": {},
+     "note": "Inside the procedure:"
+    },
+    {
+     "java": "sp_cancel_order (lock)",
+     "sql": "SELECT ... FROM preorder o JOIN stall s ... FOR UPDATE",
+     "ops": {
+      "preorder": "R",
+      "stall": "R"
+     },
+     "rels": [
+      "stallpre"
+     ]
+    },
+    {
+     "java": "sp_cancel_order (payment)",
+     "sql": "UPDATE payment SET paymentstatus = 'Refunded' WHERE ... 'Paid';\nDELETE FROM payment WHERE ... 'Pending';",
+     "ops": {
+      "payment": "UD"
+     },
+     "rels": [
+      "prepay"
+     ]
+    },
+    {
+     "java": "sp_cancel_order (order)",
+     "sql": "UPDATE preorder SET orderstatus = 'Cancelled', cancelledby = 'Vendor' WHERE preorderid = ?",
+     "ops": {
+      "preorder": "U"
+     }
+    }
+   ],
+   "data": [
+    {
+     "t": "payment",
+     "op": "U",
+     "before": [
+      70084,
+      50084,
+      "QRPH",
+      "Paid",
+      380,
+      "QR-261215-480213",
+      "2026-12-15 10:00:00"
+     ],
+     "after": [
+      70084,
+      50084,
+      "QRPH",
+      "Refunded",
+      380,
+      "QR-261215-480213",
+      "2026-12-15 10:00:00"
+     ],
+     "note": "Example after Rafael paid: the money is marked Refunded, the row stays."
+    },
+    {
+     "t": "preorder",
+     "op": "U",
+     "before": [
+      50084,
+      "2026-12-05 19:46:46",
+      "2026-12-24 09:00:00",
+      "In Progress",
+      null,
+      null,
+      11012,
+      206
+     ],
+     "after": [
+      50084,
+      "2026-12-05 19:46:46",
+      "2026-12-24 09:00:00",
+      "Cancelled",
+      null,
+      "Vendor",
+      11012,
+      206
+     ]
+    }
+   ]
+  },
+  {
+   "id": "acct-v-edit",
+   "ui": "UI-14",
+   "name": "Edit profile / password",
+   "rules": [
+    "BR-01"
+   ],
+   "what": "Same as the customer account: uniqueness checks, then UPDATE; a password change needs the old password first.",
+   "steps": [
+    {
+     "java": "VendorDAO.findById / isEmailTaken / isPasswordCorrect",
+     "sql": "SELECT ... FROM vendor WHERE vendorid = ?\nSELECT 1 FROM vendor WHERE vendorid = ? AND passwordhash = ?",
+     "ops": {
+      "vendor": "R"
+     }
+    },
+    {
+     "java": "VendorDAO.updateProfile / changePassword",
+     "sql": "UPDATE vendor SET ownername = ?, email = ?, contactno = ? WHERE vendorid = ?\nUPDATE vendor SET passwordhash = ? WHERE vendorid = ?",
+     "ops": {
+      "vendor": "U"
+     }
+    }
+   ],
+   "data": [
+    {
+     "t": "vendor",
+     "op": "U",
+     "before": [
+      10005,
+      "Ramon Garcia",
+      "ramongarciacoffee@gmail.com",
+      "9fbe8ce3…",
+      "09285551234",
+      "Verified",
+      "2026-08-29 13:05:18",
+      "2026-09-01 11:30:00"
+     ],
+     "after": [
+      10005,
+      "Ramon Garcia",
+      "ramongarciacoffee@gmail.com",
+      "9fbe8ce3…",
+      "09285559999",
+      "Verified",
+      "2026-08-29 13:05:18",
+      "2026-09-01 11:30:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "acct-v-del",
+   "ui": "UI-14",
+   "name": "Delete account",
+   "rules": [
+    "BR-14"
+   ],
+   "what": "Allowed only if the vendor owns no stalls. A vendor with stalls closes them instead, so their sales history stays.",
+   "steps": [
+    {
+     "java": "VendorDAO.hasStalls",
+     "sql": "SELECT 1 FROM stall WHERE vendorid = ? LIMIT 1",
+     "ops": {
+      "stall": "R"
+     },
+     "rels": [
+      "venstall"
+     ]
+    },
+    {
+     "java": "VendorDAO.delete",
+     "sql": "DELETE FROM vendor WHERE vendorid = ?",
+     "ops": {
+      "vendor": "D"
+     }
+    }
+   ],
+   "data": [
+    {
+     "t": "vendor",
+     "op": "D",
+     "before": [
+      10011,
+      "Lea Mangaoang",
+      "leamangaoang88@gmail.com",
+      "b808523f…",
+      "09157784521",
+      "Rejected",
+      "2026-11-20 11:05:33",
+      null
+     ],
+     "note": "A rejected vendor with no stalls can delete the account."
+    }
+   ]
+  }
+ ],
+ "SCENARIOS": [
+  {
+   "id": "s-online",
+   "name": "Ordering and paying online",
+   "desc": "Checkout saves a new order (example 50087) with a Pending payment; then Rafael pays his existing QRPH order 50084.",
+   "steps": [
+    "checkout",
+    "home-c",
+    "pay"
+   ]
+  },
+  {
+   "id": "s-cash",
+   "name": "Cash order at the stall",
+   "desc": "Carla’s cash order 50070 is readied and handed over; payment is recorded at pick-up.",
+   "steps": [
+    "vo-ready",
+    "vo-complete"
+   ]
+  },
+  {
+   "id": "s-edit",
+   "name": "Customer edits an unpaid order",
+   "desc": "Rafael changes his order before paying, then cancels it.",
+   "steps": [
+    "mo-open",
+    "mo-resched",
+    "mo-add",
+    "mo-qty",
+    "mo-remove",
+    "mo-cancel"
+   ]
+  },
+  {
+   "id": "s-guards",
+   "name": "Delete guards (history is never lost)",
+   "desc": "What each Delete is allowed to remove, and what happens instead.",
+   "steps": [
+    "acct-c-del",
+    "stall-close",
+    "prod-deact",
+    "prod-del",
+    "acct-v-del"
+   ]
+  }
+ ],
+ "BOX": {
+  "CATEGORY": [
+   684,
+   4,
+   176,
+   92
+  ],
+  "VENDOR": [
+   10,
+   186,
+   175,
+   211
+  ],
+  "STALL": [
+   359,
+   186,
+   176,
+   171
+  ],
+  "PRODUCT": [
+   684,
+   186,
+   176,
+   132
+  ],
+  "CUSTOMER": [
+   10,
+   498,
+   175,
+   171
+  ],
+  "PREORDER": [
+   359,
+   498,
+   176,
+   171
+  ],
+  "PREORDERDETAIL": [
+   684,
+   498,
+   176,
+   182
+  ],
+  "PAYMENT": [
+   359,
+   765,
+   176,
+   170
+  ],
+  "venstall": [
+   186,
+   252,
+   172,
+   48
+  ],
+  "stallprod": [
+   536,
+   252,
+   147,
+   48
+  ],
+  "catprod": [
+   750,
+   97,
+   46,
+   88
+  ],
+  "stallpre": [
+   425,
+   358,
+   46,
+   139
+  ],
+  "custpre": [
+   186,
+   572,
+   172,
+   48
+  ],
+  "predet": [
+   536,
+   572,
+   147,
+   48
+  ],
+  "proddet": [
+   750,
+   319,
+   46,
+   178
+  ],
+  "prepay": [
+   425,
+   670,
+   46,
+   94
+  ]
+ },
+ "TABLES": [
+  "category",
+  "customer",
+  "vendor",
+  "stall",
+  "product",
+  "preorder",
+  "preorderdetail",
+  "payment"
+ ],
+ "COLS": {
+  "customer": [
+   "customerid",
+   "fullname",
+   "email",
+   "passwordhash",
+   "contactno",
+   "dateregistered"
+  ],
+  "vendor": [
+   "vendorid",
+   "ownername",
+   "email",
+   "passwordhash",
+   "contactno",
+   "accountstatus",
+   "dateregistered",
+   "dateapproved"
+  ],
+  "stall": [
+   "stallid",
+   "stallname",
+   "stalladdress",
+   "opentime",
+   "closetime",
+   "isactive",
+   "vendorid"
+  ],
+  "product": [
+   "productid",
+   "productname",
+   "unitprice",
+   "isactive",
+   "stallid",
+   "categoryid"
+  ],
+  "category": [
+   "categoryid",
+   "categoryname"
+  ],
+  "preorder": [
+   "preorderid",
+   "preorderdatetime",
+   "pickupdatetime",
+   "orderstatus",
+   "pickedupdatetime",
+   "cancelledby",
+   "customerid",
+   "stallid"
+  ],
+  "preorderdetail": [
+   "preorderid",
+   "productid",
+   "unitpriceatorder",
+   "quantity"
+  ],
+  "payment": [
+   "paymentid",
+   "preorderid",
+   "paymentmethod",
+   "paymentstatus",
+   "amount",
+   "referenceno",
+   "paiddatetime"
+  ]
+ },
+ "VIEW": {
+  "vw_order_summary": {
+   "tables": {
+    "preorder": "R",
+    "customer": "R",
+    "stall": "R",
+    "payment": "R",
+    "preorderdetail": "R"
+   },
+   "rels": [
+    "custpre",
+    "stallpre",
+    "prepay",
+    "predet"
+   ]
+  },
+  "vw_catalog": {
+   "tables": {
+    "product": "R",
+    "category": "R",
+    "stall": "R",
+    "vendor": "R"
+   },
+   "rels": [
+    "stallprod",
+    "catprod",
+    "venstall"
+   ]
+  },
+  "vw_order_lines": {
+   "tables": {
+    "preorderdetail": "R",
+    "product": "R",
+    "category": "R"
+   },
+   "rels": [
+    "proddet",
+    "catprod"
+   ]
+  }
+ },
+ "NOW": "2026-12-15 10:00:00"
+}

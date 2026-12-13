@@ -1,7 +1,15 @@
 package bigherosix.pasalubong.ui;
 
+import bigherosix.pasalubong.cheatsheet.CheatsheetWindow;
+import bigherosix.pasalubong.cheatsheet.Preset;
+import bigherosix.pasalubong.cheatsheet.SqlSpy;
 import bigherosix.pasalubong.config.DBConnection;
+import bigherosix.pasalubong.dao.CustomerDAO;
+import bigherosix.pasalubong.dao.VendorDAO;
+import bigherosix.pasalubong.model.Customer;
+import bigherosix.pasalubong.model.Vendor;
 import java.awt.BorderLayout;
+import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.sql.Connection;
@@ -9,9 +17,11 @@ import java.sql.SQLException;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import javax.swing.BorderFactory;
+import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 
 /**
@@ -36,7 +46,8 @@ public class MainApp {
     private final JPanel page = new JPanel(new BorderLayout());
 
     public MainApp(Connection conn) {
-        this.conn = conn;
+        // The cheatsheet window watches the SQL the app runs through this connection
+        this.conn = SqlSpy.wrap(conn);
     }
 
     public static void main(String[] args) {
@@ -68,15 +79,86 @@ public class MainApp {
         frame.setSize(1100, 720);
         frame.setLocationRelativeTo(null);
         buildWindow();
-        showFirst(new LoginScreen(this, null));
         frame.setVisible(true);
+        // The cheatsheet opens as a second window; F1 shows it again after it is closed
+        CheatsheetWindow.setPresetRunner(this::runPreset);
+        CheatsheetWindow.open(frame);
+        frame.getRootPane().registerKeyboardAction(e -> CheatsheetWindow.open(frame),
+                KeyStroke.getKeyStroke(KeyEvent.VK_F1, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
+        showFirst(new LoginScreen(this, null));
+        frame.toFront();
+    }
+
+    // A cheatsheet scenario's Start button: logs in as a sample account, exactly like the log-in screen,
+    // then opens the scenario's first screen through the usual screens so Back still works
+    private void runPreset(Preset preset) {
+        try {
+            if (preset.loggedOut()) {
+                showFirst(new LoginScreen(this, null));
+                if (preset.target().equals("register")) {
+                    open(new RegisterScreen(this));
+                }
+            } else if (preset.role().equals("vendor")) {
+                Vendor vendor = new VendorDAO().logIn(getConnection(), preset.email(), preset.password());
+                if (vendor == null) {
+                    presetFailed(preset);
+                    return;
+                }
+                int id = vendor.getVendorId();
+                showFirst(new VendorHomeScreen(this, id));
+                switch (preset.target()) {
+                    case "vendor-orders" -> open(new VendorOrdersScreen(this, id, false));
+                    case "vendor-today" -> open(new VendorOrdersScreen(this, id, true));
+                    case "vendor-order" -> {
+                        open(new VendorOrdersScreen(this, id, false));
+                        open(new VendorOrderDetailScreen(this, id, preset.orderId()));
+                    }
+                    case "stalls" -> open(new StallScreen(this, id));
+                    case "products" -> open(new ProductScreen(this, id, null));
+                    case "account" -> open(new VendorAccountScreen(this, id));
+                    default -> { }   // stay on Vendor Home
+                }
+            } else {
+                Customer customer = new CustomerDAO().logIn(getConnection(), preset.email(), preset.password());
+                if (customer == null) {
+                    presetFailed(preset);
+                    return;
+                }
+                int id = customer.getCustomerId();
+                CustomerHomeScreen home = new CustomerHomeScreen(this, id);
+                showFirst(home);
+                switch (preset.target()) {
+                    case "catalog" -> open(new CatalogScreen(this, id, home.cart()));
+                    case "orders" -> open(new OrderHistoryScreen(this, id));
+                    case "order", "manage", "pay" -> {
+                        open(new OrderHistoryScreen(this, id));
+                        open(new OrderDetailScreen(this, id, preset.orderId()));
+                        if (preset.target().equals("manage")) {
+                            open(new ManageOrderScreen(this, id, preset.orderId()));
+                        } else if (preset.target().equals("pay")) {
+                            open(new PayScreen(this, id, preset.orderId()));
+                        }
+                    }
+                    case "account" -> open(new CustomerAccountScreen(this, id));
+                    default -> { }   // stay on Customer Home
+                }
+            }
+        } catch (SQLException e) {
+            UiUtil.showError(frame, e);
+        }
+        frame.toFront();
+    }
+
+    private void presetFailed(Preset preset) {
+        UiUtil.showWarning(frame, "Could not log in as " + preset.who() + " (" + preset.email() + ").\n"
+                + "The sample data may have changed: reload BigHeroSixFin.sql to reset it.");
     }
 
     // Returns the database connection. If MySQL was restarted or the connection timed out
     // (for example after the laptop slept), a new connection is opened first.
     public Connection getConnection() throws SQLException {
         if (!conn.isValid(2)) {
-            conn = DBConnection.getConnection();
+            conn = SqlSpy.wrap(DBConnection.getConnection());
         }
         return conn;
     }
@@ -111,6 +193,7 @@ public class MainApp {
 
     private void show(Screen screen) {
         current = screen;
+        CheatsheetWindow.screenShown(screen);
         screen.refresh();
         page.removeAll();
         page.add(screen, BorderLayout.CENTER);

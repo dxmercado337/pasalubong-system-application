@@ -1,6 +1,7 @@
 package bigherosix.pasalubong.ui;
 
 import bigherosix.pasalubong.cheatsheet.CheatsheetWindow;
+import bigherosix.pasalubong.cheatsheet.DemoData;
 import bigherosix.pasalubong.cheatsheet.Preset;
 import bigherosix.pasalubong.cheatsheet.SqlSpy;
 import bigherosix.pasalubong.config.DBConnection;
@@ -82,6 +83,11 @@ public class MainApp {
         frame.setVisible(true);
         // The cheatsheet opens as a second window; F1 shows it again after it is closed
         CheatsheetWindow.setPresetRunner(this::runPreset);
+        // Reset demo data: run BigHeroSixFin.sql again, then start over at the log-in screen
+        CheatsheetWindow.setResetRunner(() -> {
+            DemoData.reset(getConnection());
+            showFirst(new LoginScreen(this, "The demo data was reset. Log in again."));
+        });
         CheatsheetWindow.open(frame);
         frame.getRootPane().registerKeyboardAction(e -> CheatsheetWindow.open(frame),
                 KeyStroke.getKeyStroke(KeyEvent.VK_F1, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);

@@ -97,6 +97,13 @@ public final class CheatsheetWindow {
     private static final int LIVE_TAB = 2;
     // Logs the app in and opens a screen for a preset; registered by MainApp
     private static Preset.Runner presetRunner;
+
+    // Puts the demo database back to BigHeroSixFin.sql; registered by MainApp
+    public interface ResetRunner {
+        void reset() throws Exception;
+    }
+
+    private static ResetRunner resetRunner;
     private final JTabbedPane center = new JTabbedPane();
     private final List<SqlSpy.Entry> log = new ArrayList<>();
     private final LogModel logModel = new LogModel();
@@ -128,6 +135,10 @@ public final class CheatsheetWindow {
 
     public static void setPresetRunner(Preset.Runner runner) {
         presetRunner = runner;
+    }
+
+    public static void setResetRunner(ResetRunner runner) {
+        resetRunner = runner;
     }
 
     // The app opened a screen (any ui.Screen subclass)
@@ -172,6 +183,10 @@ public final class CheatsheetWindow {
         right.setOpaque(false);
         right.add(appOn);
         right.add(follow);
+        JButton reset = UiUtil.secondaryButton("Reset demo data");
+        reset.setToolTipText("Run BigHeroSixFin.sql again: every order, payment and account goes back to the sample data");
+        reset.addActionListener(e -> resetDemoData());
+        right.add(reset);
         header.add(right, BorderLayout.EAST);
 
         JTabbedPane left = new JTabbedPane();
@@ -795,6 +810,37 @@ public final class CheatsheetWindow {
         matrix.repaint();
         if (setUp && sc.preset() != null) {
             runPreset(sc.preset());
+        }
+    }
+
+    // Re-runs BigHeroSixFin.sql after asking, so the scenarios that change data can be shown again
+    private void resetDemoData() {
+        if (resetRunner == null) {
+            javax.swing.JOptionPane.showMessageDialog(frame, "The app is not connected to the cheatsheet.");
+            return;
+        }
+        int answer = javax.swing.JOptionPane.showConfirmDialog(frame,
+                "Reset the demo data?\n\nThis runs " + DemoData.SCRIPT + " again: the pasalubong database is dropped\n"
+                        + "and created with the sample data. Every order, payment and account\n"
+                        + "changed during the demo goes back to how it was. This cannot be undone.\n\n"
+                        + "The app goes back to the log-in screen.",
+                "Reset demo data", javax.swing.JOptionPane.YES_NO_OPTION, javax.swing.JOptionPane.WARNING_MESSAGE);
+        if (answer != javax.swing.JOptionPane.YES_OPTION) {
+            return;
+        }
+        frame.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.WAIT_CURSOR));
+        try {
+            resetRunner.reset();
+            if (scenario != null) {
+                done = new boolean[scenario.steps().size()];
+                renderScenario();
+            }
+            javax.swing.JOptionPane.showMessageDialog(frame, "The demo data is back to " + DemoData.SCRIPT + ".");
+        } catch (Exception ex) {
+            javax.swing.JOptionPane.showMessageDialog(frame, "The reset failed:\n" + ex.getMessage(),
+                    "Reset demo data", javax.swing.JOptionPane.ERROR_MESSAGE);
+        } finally {
+            frame.setCursor(null);
         }
     }
 

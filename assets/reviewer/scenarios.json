@@ -2,144 +2,761 @@
  "_about": "Walkthrough scenarios for the cheatsheet window. Each preset logs the app in as a sample account (BigHeroSixFin.sql; every password is the first name in lowercase + 123) and opens a screen. open: home, catalog, orders, order:<id>, manage:<id>, pay:<id>, account, vendor-orders, vendor-today, vendor-order:<id>, stalls, products, register, login. A step with its own preset can be set up on its own. Steps that change data (pay, cancel, complete...) only work once: reload BigHeroSixFin.sql to run them again.",
  "scenarios": [
   {
-   "id": "s-online", "name": "Ordering and paying online",
+   "id": "s-online",
+   "name": "Ordering and paying online",
    "desc": "Rafael orders coffee from Highland Brew, pays online, and sees the reminder for his other unpaid QRPH order 50084.",
-   "preset": {"who": "Rafael Domingo", "role": "customer", "email": "rafdomingo21@gmail.com", "password": "rafael123", "open": "catalog"},
+   "preset": {
+    "who": "Rafael Domingo",
+    "role": "customer",
+    "email": "rafdomingo21@gmail.com",
+    "password": "rafael123",
+    "open": "catalog"
+   },
    "steps": [
-    {"action": "browse", "do": "In Browse Catalog, pick the stall Highland Brew Coffee Shop and press Search. Only active products of active, verified stalls are listed."},
-    {"action": "cart", "do": "Add 2 x Benguet Arabica Coffee Beans and 1 x Sagada Dark Roast with Add to Cart, then open the cart. Nothing is saved yet."},
-    {"action": "checkout", "do": "Press Checkout, choose a pick-up time at least 2 hours ahead inside 06:00-20:00, choose QRPH and press Place Order."},
-    {"action": "home-c", "do": "Go Back to the home screen: the Reminder card lists the online orders still waiting for payment.", "preset": {"who": "Rafael Domingo", "role": "customer", "email": "rafdomingo21@gmail.com", "password": "rafael123", "open": "home"}},
-    {"action": "pay", "do": "Open order 50084 and press Pay Now, then Confirm Payment. The amount comes from fn_order_total.", "preset": {"who": "Rafael Domingo", "role": "customer", "email": "rafdomingo21@gmail.com", "password": "rafael123", "open": "pay:50084"}}
+    {
+     "action": "browse",
+     "do": "In Browse Catalog, pick the stall Highland Brew Coffee Shop and press Search. Only active products of active, verified stalls are listed."
+    },
+    {
+     "action": "cart",
+     "do": "Add 2 x Benguet Arabica Coffee Beans and 1 x Sagada Dark Roast with Add to Cart, then open the cart. Nothing is saved yet."
+    },
+    {
+     "action": "checkout",
+     "do": "Press Checkout, choose a pick-up time at least 2 hours ahead inside 06:00-20:00, choose QRPH and press Place Order."
+    },
+    {
+     "action": "home-c",
+     "do": "Go Back to the home screen: the Reminder card lists the online orders still waiting for payment.",
+     "preset": {
+      "who": "Rafael Domingo",
+      "role": "customer",
+      "email": "rafdomingo21@gmail.com",
+      "password": "rafael123",
+      "open": "home"
+     }
+    },
+    {
+     "action": "pay",
+     "do": "Open order 50084 and press Pay Now, then Confirm Payment. The amount comes from fn_order_total.",
+     "preset": {
+      "who": "Rafael Domingo",
+      "role": "customer",
+      "email": "rafdomingo21@gmail.com",
+      "password": "rafael123",
+      "open": "pay:50084"
+     }
+    }
    ]
   },
   {
-   "id": "s-cash", "name": "Cash order at the stall",
+   "id": "s-cash",
+   "name": "Cash order at the stall",
    "desc": "Caroline readies Carla's cash order 50070 and hands it over; the payment is recorded at pick-up.",
-   "preset": {"who": "Caroline Santos", "role": "vendor", "email": "santoscarolineg@gmail.com", "password": "caroline123", "open": "vendor-order:50070"},
+   "preset": {
+    "who": "Caroline Santos",
+    "role": "vendor",
+    "email": "santoscarolineg@gmail.com",
+    "password": "caroline123",
+    "open": "vendor-order:50070"
+   },
    "steps": [
-    {"action": "vo-list", "do": "Orders lists every order of Caroline's stalls, soonest pick-up first. Order 50070 is Carla's, Cash-in-Hand, still Pending.", "preset": {"who": "Caroline Santos", "role": "vendor", "email": "santoscarolineg@gmail.com", "password": "caroline123", "open": "vendor-orders"}},
-    {"action": "vo-ready", "do": "In order 50070, press Mark Ready for Pickup."},
-    {"action": "vo-complete", "do": "Press Complete Pick-up. The cash payment becomes Paid with the order total, and the order becomes Completed."}
+    {
+     "action": "vo-list",
+     "do": "Orders lists every order of Caroline's stalls, soonest pick-up first. Order 50070 is Carla's, Cash-in-Hand, still Pending.",
+     "preset": {
+      "who": "Caroline Santos",
+      "role": "vendor",
+      "email": "santoscarolineg@gmail.com",
+      "password": "caroline123",
+      "open": "vendor-orders"
+     }
+    },
+    {
+     "action": "vo-ready",
+     "do": "In order 50070, press Mark Ready for Pickup."
+    },
+    {
+     "action": "vo-complete",
+     "do": "Press Complete Pick-up. The cash payment becomes Paid with the order total, and the order becomes Completed."
+    }
    ]
   },
   {
-   "id": "s-edit", "name": "Customer edits an unpaid order",
+   "id": "s-edit",
+   "name": "Customer edits an unpaid order",
    "desc": "Rafael changes his unpaid order 50084 before pick-up, then cancels it. Every edit first locks the order and re-checks the rules.",
-   "preset": {"who": "Rafael Domingo", "role": "customer", "email": "rafdomingo21@gmail.com", "password": "rafael123", "open": "manage:50084"},
+   "preset": {
+    "who": "Rafael Domingo",
+    "role": "customer",
+    "email": "rafdomingo21@gmail.com",
+    "password": "rafael123",
+    "open": "manage:50084"
+   },
    "steps": [
-    {"action": "mo-open", "do": "Manage Order #50084 shows the items, the total and the edit buttons (only for In Progress, unpaid orders 2+ hours before pick-up)."},
-    {"action": "mo-resched", "do": "Press Reschedule Pick-up and choose another time inside the stall's hours."},
-    {"action": "mo-add", "do": "Choose Benguet Arabica Coffee Beans and press Add Item. Only products of the same stall can be added."},
-    {"action": "mo-qty", "do": "Press + on an item to change its quantity."},
-    {"action": "mo-remove", "do": "Press Remove on one item. The last item can never be removed."},
-    {"action": "mo-method", "do": "Press Change Payment Method and pick Cash-in-Hand."},
-    {"action": "mo-cancel", "do": "Press Cancel Order. The Pending payment row is deleted and the order is kept as Cancelled."}
+    {
+     "action": "mo-open",
+     "do": "Manage Order #50084 shows the items, the total and the edit buttons (only for In Progress, unpaid orders 2+ hours before pick-up)."
+    },
+    {
+     "action": "mo-resched",
+     "do": "Press Reschedule Pick-up and choose another time inside the stall's hours."
+    },
+    {
+     "action": "mo-add",
+     "do": "Choose Benguet Arabica Coffee Beans and press Add Item. Only products of the same stall can be added."
+    },
+    {
+     "action": "mo-qty",
+     "do": "Press + on an item to change its quantity."
+    },
+    {
+     "action": "mo-remove",
+     "do": "Press Remove on one item. The last item can never be removed."
+    },
+    {
+     "action": "mo-method",
+     "do": "Press Change Payment Method and pick Cash-in-Hand."
+    },
+    {
+     "action": "mo-cancel",
+     "do": "Press Cancel Order. The Pending payment row is deleted and the order is kept as Cancelled."
+    }
    ]
   },
   {
-   "id": "s-guards", "name": "Delete guards (history is never lost)",
+   "id": "s-guards",
+   "name": "Delete guards (history is never lost)",
    "desc": "What each Delete is allowed to remove, and what happens instead.",
-   "preset": {"who": "Rafael Domingo", "role": "customer", "email": "rafdomingo21@gmail.com", "password": "rafael123", "open": "account"},
+   "preset": {
+    "who": "Rafael Domingo",
+    "role": "customer",
+    "email": "rafdomingo21@gmail.com",
+    "password": "rafael123",
+    "open": "account"
+   },
    "steps": [
-    {"action": "acct-c-del", "do": "As Rafael, press Delete Account: refused, because he has orders."},
-    {"action": "stall-close", "do": "As Caroline, select Caroline's Souvenirs and press Close Stall: refused while it has open orders.", "preset": {"who": "Caroline Santos", "role": "vendor", "email": "santoscarolineg@gmail.com", "password": "caroline123", "open": "stalls"}},
-    {"action": "prod-deact", "do": "As Ramon, select Sagada Dark Roast and press Deactivate: it leaves the catalog but stays in old orders.", "preset": {"who": "Ramon Garcia", "role": "vendor", "email": "ramongarciacoffee@gmail.com", "password": "ramon123", "open": "products"}},
-    {"action": "prod-del", "do": "Press Delete on Sagada Dark Roast: refused, because it was ordered before."},
-    {"action": "acct-v-del", "do": "As Lea (Rejected, no stalls), press Delete Account: allowed.", "preset": {"who": "Lea Mangaoang", "role": "vendor", "email": "leamangaoang88@gmail.com", "password": "lea123", "open": "account"}}
+    {
+     "action": "acct-c-del",
+     "do": "As Rafael, press Delete Account: refused, because he has orders."
+    },
+    {
+     "action": "stall-close",
+     "do": "As Caroline, select Caroline's Souvenirs and press Close Stall: refused while it has open orders.",
+     "preset": {
+      "who": "Caroline Santos",
+      "role": "vendor",
+      "email": "santoscarolineg@gmail.com",
+      "password": "caroline123",
+      "open": "stalls"
+     }
+    },
+    {
+     "action": "prod-deact",
+     "do": "As Ramon, select Sagada Dark Roast and press Deactivate: it leaves the catalog but stays in old orders.",
+     "preset": {
+      "who": "Ramon Garcia",
+      "role": "vendor",
+      "email": "ramongarciacoffee@gmail.com",
+      "password": "ramon123",
+      "open": "products"
+     }
+    },
+    {
+     "action": "prod-del",
+     "do": "Press Delete on Sagada Dark Roast: refused, because it was ordered before."
+    },
+    {
+     "action": "acct-v-del",
+     "do": "As Lea (Rejected, no stalls), press Delete Account: allowed.",
+     "preset": {
+      "who": "Lea Mangaoang",
+      "role": "vendor",
+      "email": "leamangaoang88@gmail.com",
+      "password": "lea123",
+      "open": "account"
+     }
+    }
    ]
   },
   {
-   "id": "s-register", "name": "Signing up and logging in",
+   "id": "s-register",
+   "name": "Signing up and logging in",
    "desc": "A new customer and a new vendor create accounts. Passwords are saved only as SHA-256 hashes; a new vendor waits for verification.",
-   "preset": {"who": "nobody (logged out)", "role": "none", "open": "register"},
+   "preset": {
+    "who": "nobody (logged out)",
+    "role": "none",
+    "open": "register"
+   },
    "steps": [
-    {"action": "reg-c", "do": "Choose Customer, fill in a new name, email and 09XXXXXXXXX contact number, and press Register. An email or number already used is refused."},
-    {"action": "login-c", "do": "Log in with the new email and password: Customer Home opens.", "preset": {"who": "nobody (logged out)", "role": "none", "open": "login"}},
-    {"action": "reg-v", "do": "Log out, press Create an Account, choose Vendor and register. The account starts as Ongoing Verification.", "preset": {"who": "nobody (logged out)", "role": "none", "open": "register"}},
-    {"action": "login-v", "do": "Log in as the new vendor: Vendor Home only shows the under-review banner and the account screen.", "preset": {"who": "nobody (logged out)", "role": "none", "open": "login"}}
+    {
+     "action": "reg-c",
+     "do": "Choose Customer, fill in a new name, email and 09XXXXXXXXX contact number, and press Register. An email or number already used is refused."
+    },
+    {
+     "action": "login-c",
+     "do": "Log in with the new email and password: Customer Home opens.",
+     "preset": {
+      "who": "nobody (logged out)",
+      "role": "none",
+      "open": "login"
+     }
+    },
+    {
+     "action": "reg-v",
+     "do": "Log out, press Create an Account, choose Vendor and register. The account starts as Ongoing Verification.",
+     "preset": {
+      "who": "nobody (logged out)",
+      "role": "none",
+      "open": "register"
+     }
+    },
+    {
+     "action": "login-v",
+     "do": "Log in as the new vendor: Vendor Home only shows the under-review banner and the account screen.",
+     "preset": {
+      "who": "nobody (logged out)",
+      "role": "none",
+      "open": "login"
+     }
+    }
    ]
   },
   {
-   "id": "s-verification", "name": "Vendor account status",
+   "id": "s-verification",
+   "name": "Vendor account status",
    "desc": "Only Verified vendors get the full menu and appear in the catalog. Paolo is still being verified; Lea was rejected.",
-   "preset": {"who": "Paolo Dizon", "role": "vendor", "email": "paolodizon.peanuts@gmail.com", "password": "paolo123", "open": "home"},
+   "preset": {
+    "who": "Paolo Dizon",
+    "role": "vendor",
+    "email": "paolodizon.peanuts@gmail.com",
+    "password": "paolo123",
+    "open": "home"
+   },
    "steps": [
-    {"action": "home-v", "do": "Paolo's Vendor Home shows the under-review banner instead of Stalls, Products and Orders."},
-    {"action": "home-v", "do": "Compare with Ramon (Verified): the full menu and the order summary cards.", "preset": {"who": "Ramon Garcia", "role": "vendor", "email": "ramongarciacoffee@gmail.com", "password": "ramon123", "open": "home"}},
-    {"action": "acct-v-del", "do": "Lea was Rejected and owns no stalls, so Delete Account removes her.", "preset": {"who": "Lea Mangaoang", "role": "vendor", "email": "leamangaoang88@gmail.com", "password": "lea123", "open": "account"}}
+    {
+     "action": "home-v",
+     "do": "Paolo's Vendor Home shows the under-review banner instead of Stalls, Products and Orders."
+    },
+    {
+     "action": "home-v",
+     "do": "Compare with Ramon (Verified): the full menu and the order summary cards.",
+     "preset": {
+      "who": "Ramon Garcia",
+      "role": "vendor",
+      "email": "ramongarciacoffee@gmail.com",
+      "password": "ramon123",
+      "open": "home"
+     }
+    },
+    {
+     "action": "acct-v-del",
+     "do": "Lea was Rejected and owns no stalls, so Delete Account removes her.",
+     "preset": {
+      "who": "Lea Mangaoang",
+      "role": "vendor",
+      "email": "leamangaoang88@gmail.com",
+      "password": "lea123",
+      "open": "account"
+     }
+    }
    ]
   },
   {
-   "id": "s-catalog", "name": "What the catalog shows",
+   "id": "s-catalog",
+   "name": "What the catalog shows",
    "desc": "The catalog reads only vw_catalog: active products of active stalls of Verified vendors, and one cart holds one stall.",
-   "preset": {"who": "Beatrice Gomez", "role": "customer", "email": "bea.gomez@gmail.com", "password": "beatrice123", "open": "catalog"},
+   "preset": {
+    "who": "Beatrice Gomez",
+    "role": "customer",
+    "email": "bea.gomez@gmail.com",
+    "password": "beatrice123",
+    "open": "catalog"
+   },
    "steps": [
-    {"action": "browse", "do": "Search for Warm Knitwear Corner products (its stall is closed) or the inactive Woven Rattan Coaster Set: neither appears. Try the category, town and max price filters."},
-    {"action": "cart", "do": "Add an item from Highland Brew, then one from Caroline's Souvenirs: the cart refuses the second stall."}
+    {
+     "action": "browse",
+     "do": "Search for Warm Knitwear Corner products (its stall is closed) or the inactive Woven Rattan Coaster Set: neither appears. Try the category, town and max price filters."
+    },
+    {
+     "action": "cart",
+     "do": "Add an item from Highland Brew, then one from Caroline's Souvenirs: the cart refuses the second stall."
+    }
    ]
   },
   {
-   "id": "s-vendor-setup", "name": "Vendor sets up a stall and products",
+   "id": "s-vendor-setup",
+   "name": "Vendor sets up a stall and products",
    "desc": "Ramon adds a stall and a product, changes a price, then removes the new product. Old orders keep their old price.",
-   "preset": {"who": "Ramon Garcia", "role": "vendor", "email": "ramongarciacoffee@gmail.com", "password": "ramon123", "open": "stalls"},
+   "preset": {
+    "who": "Ramon Garcia",
+    "role": "vendor",
+    "email": "ramongarciacoffee@gmail.com",
+    "password": "ramon123",
+    "open": "stalls"
+   },
    "steps": [
-    {"action": "stall-list", "do": "My Stalls lists Highland Brew Coffee Shop with its product and order counts."},
-    {"action": "stall-add", "do": "Press Add Stall: name Highland Brew Session Road, open 07:00, close 19:00."},
-    {"action": "prod-add", "do": "Open Products and press Add Product: a new coffee in Highland Brew Coffee Shop, price above 0.", "preset": {"who": "Ramon Garcia", "role": "vendor", "email": "ramongarciacoffee@gmail.com", "password": "ramon123", "open": "products"}},
-    {"action": "prod-edit", "do": "Select Sagada Dark Roast, press Edit and change the price to 400.00. Order 50084 still says 380.00."},
-    {"action": "prod-del", "do": "Select the new product and press Delete: allowed, because it was never ordered."},
-    {"action": "stall-del", "do": "Back in My Stalls, select Highland Brew Session Road and press Delete: allowed, it has no products or orders.", "preset": {"who": "Ramon Garcia", "role": "vendor", "email": "ramongarciacoffee@gmail.com", "password": "ramon123", "open": "stalls"}}
+    {
+     "action": "stall-list",
+     "do": "My Stalls lists Highland Brew Coffee Shop with its product and order counts."
+    },
+    {
+     "action": "stall-add",
+     "do": "Press Add Stall: name Highland Brew Session Road, open 07:00, close 19:00."
+    },
+    {
+     "action": "prod-add",
+     "do": "Open Products and press Add Product: a new coffee in Highland Brew Coffee Shop, price above 0.",
+     "preset": {
+      "who": "Ramon Garcia",
+      "role": "vendor",
+      "email": "ramongarciacoffee@gmail.com",
+      "password": "ramon123",
+      "open": "products"
+     }
+    },
+    {
+     "action": "prod-edit",
+     "do": "Select Sagada Dark Roast, press Edit and change the price to 400.00. Order 50084 still says 380.00."
+    },
+    {
+     "action": "prod-del",
+     "do": "Select the new product and press Delete: allowed, because it was never ordered."
+    },
+    {
+     "action": "stall-del",
+     "do": "Back in My Stalls, select Highland Brew Session Road and press Delete: allowed, it has no products or orders.",
+     "preset": {
+      "who": "Ramon Garcia",
+      "role": "vendor",
+      "email": "ramongarciacoffee@gmail.com",
+      "password": "ramon123",
+      "open": "stalls"
+     }
+    }
    ]
   },
   {
-   "id": "s-hours", "name": "Changing store hours",
+   "id": "s-hours",
+   "name": "Changing store hours",
    "desc": "Ramon moves Highland Brew's opening to 10:00. Order 50084 is picked up at 09:00, so the app warns him first.",
-   "preset": {"who": "Ramon Garcia", "role": "vendor", "email": "ramongarciacoffee@gmail.com", "password": "ramon123", "open": "stalls"},
+   "preset": {
+    "who": "Ramon Garcia",
+    "role": "vendor",
+    "email": "ramongarciacoffee@gmail.com",
+    "password": "ramon123",
+    "open": "stalls"
+   },
    "steps": [
-    {"action": "stall-hours", "do": "Select Highland Brew Coffee Shop, press Edit and set the opening time to 10:00. Read the warning listing the open orders outside the new hours."},
-    {"action": "stall-close", "do": "Press Close Stall: refused while the stall has open orders."}
+    {
+     "action": "stall-hours",
+     "do": "Select Highland Brew Coffee Shop, press Edit and set the opening time to 10:00. Read the warning listing the open orders outside the new hours."
+    },
+    {
+     "action": "stall-close",
+     "do": "Press Close Stall: refused while the stall has open orders."
+    }
    ]
   },
   {
-   "id": "s-vendor-cancel", "name": "Vendor cancels a paid order",
+   "id": "s-vendor-cancel",
+   "name": "Vendor cancels a paid order",
    "desc": "Ramon cancels Joyce's order 50065, which she already paid by QRPH. The payment stays and becomes Refunded.",
-   "preset": {"who": "Ramon Garcia", "role": "vendor", "email": "ramongarciacoffee@gmail.com", "password": "ramon123", "open": "vendor-order:50065"},
+   "preset": {
+    "who": "Ramon Garcia",
+    "role": "vendor",
+    "email": "ramongarciacoffee@gmail.com",
+    "password": "ramon123",
+    "open": "vendor-order:50065"
+   },
    "steps": [
-    {"action": "vo-cancel", "do": "In order 50065, press Cancel Order and confirm."},
-    {"action": "history", "do": "As Joyce, open My Orders: 50065 is Cancelled by the vendor.", "preset": {"who": "Joyce Cabrera", "role": "customer", "email": "cabreraj308@gmail.com", "password": "joyce123", "open": "orders"}},
-    {"action": "detail-c", "do": "Open 50065: the payment shows Refunded, and the stall's vendor and contact number are shown.", "preset": {"who": "Joyce Cabrera", "role": "customer", "email": "cabreraj308@gmail.com", "password": "joyce123", "open": "order:50065"}}
+    {
+     "action": "vo-cancel",
+     "do": "In order 50065, press Cancel Order and confirm."
+    },
+    {
+     "action": "history",
+     "do": "As Joyce, open My Orders: 50065 is Cancelled by the vendor.",
+     "preset": {
+      "who": "Joyce Cabrera",
+      "role": "customer",
+      "email": "cabreraj308@gmail.com",
+      "password": "joyce123",
+      "open": "orders"
+     }
+    },
+    {
+     "action": "detail-c",
+     "do": "Open 50065: the payment shows Refunded, and the stall's vendor and contact number are shown.",
+     "preset": {
+      "who": "Joyce Cabrera",
+      "role": "customer",
+      "email": "cabreraj308@gmail.com",
+      "password": "joyce123",
+      "open": "order:50065"
+     }
+    }
    ]
   },
   {
-   "id": "s-complete-rules", "name": "Completing pick-ups: online vs cash",
+   "id": "s-complete-rules",
+   "name": "Completing pick-ups: online vs cash",
    "desc": "Maria Teresa has two orders Ready for Pickup. 50085 is QRPH but unpaid, so it cannot be completed; 50066 was paid by card.",
-   "preset": {"who": "Maria Teresa Cruz", "role": "vendor", "email": "mtcruz_woven@gmail.com", "password": "maria123", "open": "vendor-order:50085"},
+   "preset": {
+    "who": "Maria Teresa Cruz",
+    "role": "vendor",
+    "email": "mtcruz_woven@gmail.com",
+    "password": "maria123",
+    "open": "vendor-order:50085"
+   },
    "steps": [
-    {"action": "vo-complete", "do": "In order 50085, press Complete Pick-up: refused, the online order is not paid yet."},
-    {"action": "vo-complete", "do": "Open order 50066 and press Complete Pick-up: allowed, the card payment is already Paid.", "preset": {"who": "Maria Teresa Cruz", "role": "vendor", "email": "mtcruz_woven@gmail.com", "password": "maria123", "open": "vendor-order:50066"}}
+    {
+     "action": "vo-complete",
+     "do": "In order 50085, press Complete Pick-up: refused, the online order is not paid yet."
+    },
+    {
+     "action": "vo-complete",
+     "do": "Open order 50066 and press Complete Pick-up: allowed, the card payment is already Paid.",
+     "preset": {
+      "who": "Maria Teresa Cruz",
+      "role": "vendor",
+      "email": "mtcruz_woven@gmail.com",
+      "password": "maria123",
+      "open": "vendor-order:50066"
+     }
+    }
    ]
   },
   {
-   "id": "s-track", "name": "Customer tracks orders",
+   "id": "s-track",
+   "name": "Customer tracks orders",
    "desc": "Jose Miguel has a cash order, an unpaid QRPH order that is Ready, a paid card order and a completed one.",
-   "preset": {"who": "Jose Miguel Santos", "role": "customer", "email": "jmsantos05@gmail.com", "password": "jose123", "open": "home"},
+   "preset": {
+    "who": "Jose Miguel Santos",
+    "role": "customer",
+    "email": "jmsantos05@gmail.com",
+    "password": "jose123",
+    "open": "home"
+   },
    "steps": [
-    {"action": "home-c", "do": "Customer Home: the open order count and a Reminder for 50085, which still needs online payment."},
-    {"action": "history", "do": "Press My Orders and try the filters (status, dates, stall, payment)."},
-    {"action": "detail-c", "do": "Select 50086 and press Open Details: the items, the payment and the vendor's contact.", "preset": {"who": "Jose Miguel Santos", "role": "customer", "email": "jmsantos05@gmail.com", "password": "jose123", "open": "order:50086"}},
-    {"action": "pay", "do": "Open 50085 and press Pay Now: a Ready for Pickup order can still be paid before pick-up.", "preset": {"who": "Jose Miguel Santos", "role": "customer", "email": "jmsantos05@gmail.com", "password": "jose123", "open": "pay:50085"}}
+    {
+     "action": "home-c",
+     "do": "Customer Home: the open order count and a Reminder for 50085, which still needs online payment."
+    },
+    {
+     "action": "history",
+     "do": "Press My Orders and try the filters (status, dates, stall, payment)."
+    },
+    {
+     "action": "detail-c",
+     "do": "Select 50086 and press Open Details: the items, the payment and the vendor's contact.",
+     "preset": {
+      "who": "Jose Miguel Santos",
+      "role": "customer",
+      "email": "jmsantos05@gmail.com",
+      "password": "jose123",
+      "open": "order:50086"
+     }
+    },
+    {
+     "action": "pay",
+     "do": "Open 50085 and press Pay Now: a Ready for Pickup order can still be paid before pick-up.",
+     "preset": {
+      "who": "Jose Miguel Santos",
+      "role": "customer",
+      "email": "jmsantos05@gmail.com",
+      "password": "jose123",
+      "open": "pay:50085"
+     }
+    }
    ]
   },
   {
-   "id": "s-account", "name": "Managing a customer account",
+   "id": "s-account",
+   "name": "Managing a customer account",
    "desc": "Beatrice edits her profile, changes her password, and can delete her account because she never ordered.",
-   "preset": {"who": "Beatrice Gomez", "role": "customer", "email": "bea.gomez@gmail.com", "password": "beatrice123", "open": "account"},
+   "preset": {
+    "who": "Beatrice Gomez",
+    "role": "customer",
+    "email": "bea.gomez@gmail.com",
+    "password": "beatrice123",
+    "open": "account"
+   },
    "steps": [
-    {"action": "acct-c-edit", "do": "Change the contact number and press Save Changes. An email or number used by someone else is refused."},
-    {"action": "acct-c-pw", "do": "Press Change Password: the old password must match first."},
-    {"action": "acct-c-del", "do": "Press Delete Account: allowed, Beatrice has no orders."}
+    {
+     "action": "acct-c-edit",
+     "do": "Change the contact number and press Save Changes. An email or number used by someone else is refused."
+    },
+    {
+     "action": "acct-c-pw",
+     "do": "Press Change Password: the old password must match first."
+    },
+    {
+     "action": "acct-c-del",
+     "do": "Press Delete Account: allowed, Beatrice has no orders."
+    }
    ]
   }
- ]
+ ],
+ "_examples": "Where each action can be seen in the app: clicking a CRUD matrix cell logs in as this account and opens this screen. cart:/checkout: fill the cart first (productid x quantity).",
+ "examples": {
+  "login-c": {
+   "who": "nobody (logged out)",
+   "role": "none",
+   "open": "login"
+  },
+  "login-v": {
+   "who": "nobody (logged out)",
+   "role": "none",
+   "open": "login"
+  },
+  "reg-c": {
+   "who": "nobody (logged out)",
+   "role": "none",
+   "open": "register"
+  },
+  "reg-v": {
+   "who": "nobody (logged out)",
+   "role": "none",
+   "open": "register"
+  },
+  "home-c": {
+   "who": "Rafael Domingo",
+   "role": "customer",
+   "email": "rafdomingo21@gmail.com",
+   "password": "rafael123",
+   "open": "home"
+  },
+  "browse": {
+   "who": "Rafael Domingo",
+   "role": "customer",
+   "email": "rafdomingo21@gmail.com",
+   "password": "rafael123",
+   "open": "catalog"
+  },
+  "cart": {
+   "who": "Rafael Domingo",
+   "role": "customer",
+   "email": "rafdomingo21@gmail.com",
+   "password": "rafael123",
+   "open": "cart:126x2,127x1"
+  },
+  "checkout": {
+   "who": "Rafael Domingo",
+   "role": "customer",
+   "email": "rafdomingo21@gmail.com",
+   "password": "rafael123",
+   "open": "checkout:126x2,127x1"
+  },
+  "history": {
+   "who": "Rafael Domingo",
+   "role": "customer",
+   "email": "rafdomingo21@gmail.com",
+   "password": "rafael123",
+   "open": "orders"
+  },
+  "detail-c": {
+   "who": "Rafael Domingo",
+   "role": "customer",
+   "email": "rafdomingo21@gmail.com",
+   "password": "rafael123",
+   "open": "order:50084"
+  },
+  "mo-open": {
+   "who": "Rafael Domingo",
+   "role": "customer",
+   "email": "rafdomingo21@gmail.com",
+   "password": "rafael123",
+   "open": "manage:50084"
+  },
+  "mo-resched": {
+   "who": "Rafael Domingo",
+   "role": "customer",
+   "email": "rafdomingo21@gmail.com",
+   "password": "rafael123",
+   "open": "manage:50084"
+  },
+  "mo-qty": {
+   "who": "Rafael Domingo",
+   "role": "customer",
+   "email": "rafdomingo21@gmail.com",
+   "password": "rafael123",
+   "open": "manage:50084"
+  },
+  "mo-add": {
+   "who": "Rafael Domingo",
+   "role": "customer",
+   "email": "rafdomingo21@gmail.com",
+   "password": "rafael123",
+   "open": "manage:50084"
+  },
+  "mo-remove": {
+   "who": "Rafael Domingo",
+   "role": "customer",
+   "email": "rafdomingo21@gmail.com",
+   "password": "rafael123",
+   "open": "manage:50084"
+  },
+  "mo-method": {
+   "who": "Rafael Domingo",
+   "role": "customer",
+   "email": "rafdomingo21@gmail.com",
+   "password": "rafael123",
+   "open": "manage:50084"
+  },
+  "mo-cancel": {
+   "who": "Rafael Domingo",
+   "role": "customer",
+   "email": "rafdomingo21@gmail.com",
+   "password": "rafael123",
+   "open": "manage:50084"
+  },
+  "pay": {
+   "who": "Rafael Domingo",
+   "role": "customer",
+   "email": "rafdomingo21@gmail.com",
+   "password": "rafael123",
+   "open": "pay:50084"
+  },
+  "acct-c-edit": {
+   "who": "Rafael Domingo",
+   "role": "customer",
+   "email": "rafdomingo21@gmail.com",
+   "password": "rafael123",
+   "open": "account"
+  },
+  "acct-c-pw": {
+   "who": "Rafael Domingo",
+   "role": "customer",
+   "email": "rafdomingo21@gmail.com",
+   "password": "rafael123",
+   "open": "account"
+  },
+  "acct-c-del": {
+   "who": "Beatrice Gomez",
+   "role": "customer",
+   "email": "bea.gomez@gmail.com",
+   "password": "beatrice123",
+   "open": "account"
+  },
+  "home-v": {
+   "who": "Ramon Garcia",
+   "role": "vendor",
+   "email": "ramongarciacoffee@gmail.com",
+   "password": "ramon123",
+   "open": "home"
+  },
+  "stall-list": {
+   "who": "Ramon Garcia",
+   "role": "vendor",
+   "email": "ramongarciacoffee@gmail.com",
+   "password": "ramon123",
+   "open": "stalls"
+  },
+  "stall-add": {
+   "who": "Ramon Garcia",
+   "role": "vendor",
+   "email": "ramongarciacoffee@gmail.com",
+   "password": "ramon123",
+   "open": "stalls"
+  },
+  "stall-hours": {
+   "who": "Ramon Garcia",
+   "role": "vendor",
+   "email": "ramongarciacoffee@gmail.com",
+   "password": "ramon123",
+   "open": "stalls"
+  },
+  "stall-close": {
+   "who": "Caroline Santos",
+   "role": "vendor",
+   "email": "santoscarolineg@gmail.com",
+   "password": "caroline123",
+   "open": "stalls"
+  },
+  "stall-del": {
+   "who": "Ramon Garcia",
+   "role": "vendor",
+   "email": "ramongarciacoffee@gmail.com",
+   "password": "ramon123",
+   "open": "stalls"
+  },
+  "prod-list": {
+   "who": "Ramon Garcia",
+   "role": "vendor",
+   "email": "ramongarciacoffee@gmail.com",
+   "password": "ramon123",
+   "open": "products"
+  },
+  "prod-add": {
+   "who": "Ramon Garcia",
+   "role": "vendor",
+   "email": "ramongarciacoffee@gmail.com",
+   "password": "ramon123",
+   "open": "products"
+  },
+  "prod-edit": {
+   "who": "Ramon Garcia",
+   "role": "vendor",
+   "email": "ramongarciacoffee@gmail.com",
+   "password": "ramon123",
+   "open": "products"
+  },
+  "prod-deact": {
+   "who": "Ramon Garcia",
+   "role": "vendor",
+   "email": "ramongarciacoffee@gmail.com",
+   "password": "ramon123",
+   "open": "products"
+  },
+  "prod-del": {
+   "who": "Ramon Garcia",
+   "role": "vendor",
+   "email": "ramongarciacoffee@gmail.com",
+   "password": "ramon123",
+   "open": "products"
+  },
+  "vo-list": {
+   "who": "Caroline Santos",
+   "role": "vendor",
+   "email": "santoscarolineg@gmail.com",
+   "password": "caroline123",
+   "open": "vendor-orders"
+  },
+  "vo-ready": {
+   "who": "Caroline Santos",
+   "role": "vendor",
+   "email": "santoscarolineg@gmail.com",
+   "password": "caroline123",
+   "open": "vendor-order:50070"
+  },
+  "vo-complete": {
+   "who": "Caroline Santos",
+   "role": "vendor",
+   "email": "santoscarolineg@gmail.com",
+   "password": "caroline123",
+   "open": "vendor-order:50070"
+  },
+  "vo-cancel": {
+   "who": "Ramon Garcia",
+   "role": "vendor",
+   "email": "ramongarciacoffee@gmail.com",
+   "password": "ramon123",
+   "open": "vendor-order:50084"
+  },
+  "acct-v-edit": {
+   "who": "Ramon Garcia",
+   "role": "vendor",
+   "email": "ramongarciacoffee@gmail.com",
+   "password": "ramon123",
+   "open": "account"
+  },
+  "acct-v-del": {
+   "who": "Lea Mangaoang",
+   "role": "vendor",
+   "email": "leamangaoang88@gmail.com",
+   "password": "lea123",
+   "open": "account"
+  }
+ }
 }

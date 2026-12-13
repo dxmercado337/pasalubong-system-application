@@ -84,6 +84,8 @@ final class CheatsheetData {
     final List<ScreenInfo> screens = new ArrayList<>();
     final List<Action> actions = new ArrayList<>();
     final List<Scenario> scenarios = new ArrayList<>();
+    // Where each action can be seen in the app: action id -> the account and screen to open
+    final Map<String, Preset> examples = new LinkedHashMap<>();
     final List<String> tables = new ArrayList<>();
     final Map<String, List<String>> columns = new LinkedHashMap<>();
     final Map<String, View> views = new LinkedHashMap<>();
@@ -144,6 +146,7 @@ final class CheatsheetData {
             scenarios.add(new Scenario(str(m.get("id")), str(m.get("name")), str(m.get("desc")),
                     preset(m.get("preset")), steps));
         }
+        map(root.get("examples")).forEach((id, p) -> examples.put(id, preset(p)));
     }
 
     private static Preset preset(Object o) {

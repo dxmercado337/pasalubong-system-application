@@ -8,7 +8,8 @@ package bigherosix.pasalubong.cheatsheet;
  * @param email    the sample account's email
  * @param password the sample account's password (first name in lowercase + 123)
  * @param open     the screen to open: home, catalog, orders, order:ID, manage:ID, pay:ID, account,
- *                 vendor-orders, vendor-today, vendor-order:ID, stalls, products, register or login
+ *                 vendor-orders, vendor-today, vendor-order:ID, stalls, products, register or login;
+ *                 cart:126x2,127x1 or checkout:126x2,127x1 fill the cart first (product id x quantity)
  */
 public record Preset(String who, String role, String email, String password, String open) {
 
@@ -34,10 +35,25 @@ public record Preset(String who, String role, String email, String password, Str
         return colon < 0 ? 0 : Integer.parseInt(open.substring(colon + 1).trim());
     }
 
+    // The items after "cart:" or "checkout:", as product id -> quantity
+    public java.util.Map<Integer, Integer> cartItems() {
+        java.util.Map<Integer, Integer> items = new java.util.LinkedHashMap<>();
+        int colon = open == null ? -1 : open.indexOf(':');
+        if (colon >= 0) {
+            for (String part : open.substring(colon + 1).split(",")) {
+                String[] p = part.trim().split("x");
+                items.put(Integer.parseInt(p[0].trim()), p.length > 1 ? Integer.parseInt(p[1].trim()) : 1);
+            }
+        }
+        return items;
+    }
+
     // A short description for buttons, e.g. "Log in as Rafael Domingo, open Manage Order #50084"
     public String describe() {
         String screen = switch (target()) {
             case "catalog" -> "Browse Catalog";
+            case "cart" -> "Your Cart with " + cartItems().size() + " items";
+            case "checkout" -> "Checkout with " + cartItems().size() + " items";
             case "orders" -> "My Orders";
             case "order", "vendor-order" -> "Order #" + orderId();
             case "manage" -> "Manage Order #" + orderId();

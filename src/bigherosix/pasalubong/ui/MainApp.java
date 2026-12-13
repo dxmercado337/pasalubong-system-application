@@ -6,8 +6,11 @@ import bigherosix.pasalubong.cheatsheet.Preset;
 import bigherosix.pasalubong.cheatsheet.SqlSpy;
 import bigherosix.pasalubong.config.DBConnection;
 import bigherosix.pasalubong.dao.CustomerDAO;
+import bigherosix.pasalubong.dao.ProductDAO;
 import bigherosix.pasalubong.dao.VendorDAO;
+import bigherosix.pasalubong.model.CartItem;
 import bigherosix.pasalubong.model.Customer;
+import bigherosix.pasalubong.model.Product;
 import bigherosix.pasalubong.model.Vendor;
 import java.awt.BorderLayout;
 import java.awt.event.KeyEvent;
@@ -135,6 +138,20 @@ public class MainApp {
                 showFirst(home);
                 switch (preset.target()) {
                     case "catalog" -> open(new CatalogScreen(this, id, home.cart()));
+                    case "cart", "checkout" -> {
+                        // Fill the cart with the example's products, as if they were added in the catalog
+                        for (var item : preset.cartItems().entrySet()) {
+                            Product product = new ProductDAO().findCatalogProduct(getConnection(), item.getKey());
+                            if (product != null) {
+                                home.cart().add(new CartItem(product, item.getValue()));
+                            }
+                        }
+                        open(new CatalogScreen(this, id, home.cart()));
+                        open(new CartScreen(this, id, home.cart()));
+                        if (preset.target().equals("checkout")) {
+                            open(new CheckoutScreen(this, id, home.cart()));
+                        }
+                    }
                     case "orders" -> open(new OrderHistoryScreen(this, id));
                     case "order", "manage", "pay" -> {
                         open(new OrderHistoryScreen(this, id));

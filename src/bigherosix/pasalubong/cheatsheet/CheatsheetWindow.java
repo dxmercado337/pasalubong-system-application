@@ -195,6 +195,7 @@ public final class CheatsheetWindow {
         left.addTab("Scenarios", scenarioList());
         left.addTab("Accounts", new JScrollPane(accountsPage()));
         left.setPreferredSize(new Dimension(250, 400));
+        left.setMinimumSize(new Dimension(220, 100));
 
         page.addHyperlinkListener(e -> {
             if (e.getEventType() == HyperlinkEvent.EventType.ACTIVATED) {
@@ -449,7 +450,22 @@ public final class CheatsheetWindow {
         head.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, UiUtil.BORDER));
         matrix.getTableHeader().setDefaultRenderer(head);
         matrix.getTableHeader().setPreferredSize(new Dimension(10, 24));
-        matrix.getTableHeader().setToolTipText("Screens UI-01 to UI-14");
+        matrix.getTableHeader().setToolTipText("Click a screen number to open that screen");
+        matrix.getTableHeader().setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+        // Clicking a screen number (01 to 14) opens that screen's page, like picking it in By screen
+        matrix.getTableHeader().addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent e) {
+                int c = matrix.getTableHeader().columnAtPoint(e.getPoint());
+                if (c > 0) {
+                    CheatsheetData.ScreenInfo s = data.screens.get(c - 1);
+                    stopFollowing();
+                    showScreen(s.id());
+                    selectInTree(s);
+                    center.setSelectedIndex(0);
+                }
+            }
+        });
         matrix.addMouseListener(new java.awt.event.MouseAdapter() {
             @Override
             public void mouseClicked(java.awt.event.MouseEvent e) {
@@ -467,11 +483,12 @@ public final class CheatsheetWindow {
                 cells += v.isEmpty() ? 0 : 1;
             }
         }
-        JLabel count = new JLabel(cells + " cells filled · click a cell to see why");
+        JLabel count = new JLabel(cells + " cells filled · click a cell to see why and open an example in the app");
         count.setForeground(UiUtil.MUTED);
         ((JPanel) card.getComponent(0)).add(count, BorderLayout.CENTER);
         card.add(new JScrollPane(matrix), BorderLayout.CENTER);
         matrixCaption.setForeground(UiUtil.FOREST);
+        matrixCaption.setMinimumSize(new Dimension(10, 10));
         card.add(matrixCaption, BorderLayout.SOUTH);
         return card;
     }
@@ -544,23 +561,33 @@ public final class CheatsheetWindow {
         }
     }
 
+    // The caption wraps at the card's width; a long one would otherwise push the other panels aside
+    private String captionHtml(String body) {
+        int width = Math.max(200, matrix.getParent().getParent().getWidth() - 50);
+        return "<html><body style='width:" + width + "px'>" + body + "</body></html>";
+    }
+
     private void explainCell(String table, String screen) {
         String letters = data.matrix.get(table).get(screen);
         if (letters.isEmpty()) {
-            matrixCaption.setText("<html>" + table + " is not used on " + screen + ".</html>");
+            matrixCaption.setText(captionHtml(table + " is not used on " + screen + "."));
             return;
         }
-        StringBuilder sb = new StringBuilder("<html><b>" + table + " on " + screen + "</b>: ");
-        CheatsheetData.Action first = null;
+        StringBuilder sb = new StringBuilder("<b>" + table + " on " + screen + "</b>: ");
+        // The example shown in the app is for the letter that matters most: Delete, Update, Create, then Read
+        CheatsheetData.Action example = null;
+        for (char c : "DUCR".toCharArray()) {
+            List<String> refs = data.why.getOrDefault(table + "|" + screen + "|" + c, List.of());
+            if (example == null && letters.indexOf(c) >= 0 && !refs.isEmpty()) {
+                example = data.action(refs.get(0).split("#")[0]);
+            }
+        }
         for (char c : letters.toCharArray()) {
             sb.append(chip(c, "")).append(" ");
             List<String> names = new ArrayList<>();
             for (String ref : data.why.getOrDefault(table + "|" + screen + "|" + c, List.of())) {
                 String[] p = ref.split("#");
                 CheatsheetData.Action a = data.action(p[0]);
-                if (first == null) {
-                    first = a;
-                }
                 String n = a.name() + " (step " + (Integer.parseInt(p[1]) + 1) + ")";
                 if (!names.contains(n)) {
                     names.add(n);
@@ -568,10 +595,17 @@ public final class CheatsheetWindow {
             }
             sb.append(esc(String.join(", ", names))).append("  ");
         }
-        matrixCaption.setText(sb.append("</html>").toString());
-        if (first != null) {
+        Preset preset = example == null ? null : data.examples.get(example.id());
+        if (preset != null) {
+            sb.append("<br>Example in the app: <b>").append(esc(example.name())).append("</b>, ")
+                    .append(esc(preset.describe()));
+        }
+        matrixCaption.setText(captionHtml(sb.toString()));
+        if (example != null) {
             stopFollowing();
-            showAction(first, -1);
+            showAction(example, -1);
+            // Follow stays off, so the cheatsheet keeps explaining this action while the app opens it
+            runPreset(preset, false);
         }
     }
 
@@ -726,12 +760,13 @@ public final class CheatsheetWindow {
         }
     }
 
-    private void selectInTree(CheatsheetData.Action a) {
+    // Selects an action or a screen in the By screen tree without reacting to it
+    private void selectInTree(Object item) {
         DefaultMutableTreeNode root = (DefaultMutableTreeNode) screenTree.getModel().getRoot();
         var en = root.depthFirstEnumeration();
         while (en.hasMoreElements()) {
             TreeNode n = en.nextElement();
-            if (((DefaultMutableTreeNode) n).getUserObject() == a) {
+            if (((DefaultMutableTreeNode) n).getUserObject() == item) {
                 TreePath path = new TreePath(((DefaultMutableTreeNode) n).getPath());
                 updatingTree = true;
                 screenTree.setSelectionPath(path);
@@ -845,6 +880,10 @@ public final class CheatsheetWindow {
     }
 
     private void runPreset(Preset p) {
+        runPreset(p, true);
+    }
+
+    private void runPreset(Preset p, boolean followApp) {
         if (p == null) {
             return;
         }
@@ -852,8 +891,10 @@ public final class CheatsheetWindow {
             javax.swing.JOptionPane.showMessageDialog(frame, "The app is not connected to the cheatsheet.");
             return;
         }
-        follow.setSelected(true);
-        follow.setText("Following the app");
+        if (followApp) {
+            follow.setSelected(true);
+            follow.setText("Following the app");
+        }
         presetRunner.run(p);
     }
 

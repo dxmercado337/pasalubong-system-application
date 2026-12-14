@@ -182,7 +182,7 @@ public class CheckoutScreen extends Screen {
                 return;
             }
 
-            // The order, its items and a Pending payment are saved in one transaction
+            // The order, its items and a Pending payment are saved together; if an item fails, the order is deleted again
             int orderId = orderDAO.placeOrder(conn(), customerId, stall.getStallId(), pickup, cart, method);
             cart.clear();
             UiUtil.showMessage(this, "Order #" + orderId + " placed. Status: In Progress, payment: Pending.");

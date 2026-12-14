@@ -440,7 +440,7 @@ public class UiUtil {
 
     // ---------- Dialogs ----------
 
-    // Messages raised by our procedures and trigger (SIGNAL SQLSTATE '45000') are shown as-is
+    // Messages raised by our procedures (SIGNAL SQLSTATE '45000') are shown as-is
     public static void showError(Component parent, SQLException e) {
         String message = "45000".equals(e.getSQLState()) ? e.getMessage() : "Database error: " + e.getMessage();
         JOptionPane.showMessageDialog(parent, message, "PA-Salubong", JOptionPane.ERROR_MESSAGE);

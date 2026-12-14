@@ -1,7 +1,7 @@
 -- =====================================================================
--- PA-Salubong Pre-Order System -- Database Schema (Revised Midterm 1A)
+-- PA-Salubong Pre-Order System -- Database Schema (Project Rework: CS 212 module concepts only)
 -- Team Big Hero Six | CS 212 Information Management | Class Code 9666
--- Target DBMS: MySQL 8.0 (also runs on MariaDB 10.4+ / XAMPP)
+-- Target DBMS: MySQL 8.0
 -- =====================================================================
 
 DROP DATABASE IF EXISTS pasalubong;
@@ -34,7 +34,7 @@ CREATE TABLE vendor (
     UNIQUE KEY uq_vendor_email (email),
     UNIQUE KEY uq_vendor_contactno (contactno),
     CONSTRAINT chk_vendor_email   CHECK (email LIKE '%_@_%._%'),
-    CONSTRAINT chk_vendor_contact CHECK (contactno REGEXP '^09[0-9]{9}$'),
+    CONSTRAINT chk_vendor_contact CHECK (contactno LIKE '09_________'),
     CONSTRAINT chk_vendor_status  CHECK (accountstatus IN ('Ongoing Verification', 'Verified', 'Rejected')),
     -- only a Verified vendor has an approval date, and it cannot come before registration
     CONSTRAINT chk_vendor_approval CHECK (
@@ -56,7 +56,7 @@ CREATE TABLE customer (
     UNIQUE KEY uq_customer_email (email),
     UNIQUE KEY uq_customer_contactno (contactno),
     CONSTRAINT chk_customer_email   CHECK (email LIKE '%_@_%._%'),
-    CONSTRAINT chk_customer_contact CHECK (contactno REGEXP '^09[0-9]{9}$')
+    CONSTRAINT chk_customer_contact CHECK (contactno LIKE '09_________')
 ) ENGINE = InnoDB AUTO_INCREMENT = 11001;
 
 -- ---------------------------------------------------------------------
@@ -641,7 +641,7 @@ RETURNS DECIMAL(10,2)
 READS SQL DATA
 BEGIN
     DECLARE v_total DECIMAL(10,2);
-    SELECT COALESCE(SUM(unitpriceatorder * quantity), 0) INTO v_total
+    SELECT IFNULL(SUM(unitpriceatorder * quantity), 0) INTO v_total
     FROM preorderdetail WHERE preorderid = p_preorderid;
     RETURN v_total;
 END //
@@ -655,8 +655,8 @@ BEGIN
     DECLARE v_close TIME;
     SELECT opentime, closetime INTO v_open, v_close FROM stall WHERE stallid = p_stallid;
     IF v_open IS NULL THEN RETURN 0; END IF;
-    IF p_pickup < p_ordertime + INTERVAL 2 HOUR THEN RETURN 0; END IF;
-    IF p_pickup > p_ordertime + INTERVAL 30 DAY THEN RETURN 0; END IF;
+    IF p_pickup < ADDDATE(p_ordertime, INTERVAL 2 HOUR) THEN RETURN 0; END IF;
+    IF p_pickup > ADDDATE(p_ordertime, INTERVAL 30 DAY) THEN RETURN 0; END IF;
     IF TIME(p_pickup) < v_open OR TIME(p_pickup) > v_close THEN RETURN 0; END IF;
     RETURN 1;
 END //
@@ -693,8 +693,7 @@ BEGIN
     SELECT o.orderstatus, o.pickupdatetime, y.paymentmethod, y.paymentstatus
       INTO v_status, v_pickup, v_method, v_paystatus
     FROM preorder o JOIN payment y ON y.preorderid = o.preorderid
-    WHERE o.preorderid = p_preorderid AND o.customerid = p_customerid
-    FOR UPDATE;
+    WHERE o.preorderid = p_preorderid AND o.customerid = p_customerid;
 
     IF v_status IS NULL THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Order not found under your account.';
@@ -729,8 +728,7 @@ BEGIN
     FROM preorder o
     JOIN stall s ON s.stallid = o.stallid
     LEFT JOIN payment y ON y.preorderid = o.preorderid
-    WHERE o.preorderid = p_preorderid
-    FOR UPDATE;
+    WHERE o.preorderid = p_preorderid;
 
     IF v_status IS NULL OR v_owner <> p_vendorid THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Order not found in your stalls.';
@@ -763,8 +761,7 @@ BEGIN
     SELECT o.orderstatus, o.pickupdatetime, o.customerid, s.vendorid
       INTO v_status, v_pickup, v_customer, v_owner
     FROM preorder o JOIN stall s ON s.stallid = o.stallid
-    WHERE o.preorderid = p_preorderid
-    FOR UPDATE;
+    WHERE o.preorderid = p_preorderid;
 
     IF v_status IS NULL
        OR (p_cancelledby = 'Customer' AND v_customer <> p_actorid)
@@ -773,7 +770,7 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Order not found under your account.';
     ELSEIF p_cancelledby = 'Customer' AND v_status <> 'In Progress' THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Only In Progress orders can be cancelled by the customer.';
-    ELSEIF p_cancelledby = 'Customer' AND NOW() > v_pickup - INTERVAL 2 HOUR THEN
+    ELSEIF p_cancelledby = 'Customer' AND ADDDATE(NOW(), INTERVAL 2 HOUR) > v_pickup THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Orders can only be cancelled until 2 hours before pick-up.';
     ELSEIF v_status NOT IN ('In Progress', 'Ready for Pickup') THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Only open orders can be cancelled.';
@@ -791,7 +788,7 @@ END //
 CREATE PROCEDURE sp_verify_vendor(IN p_vendorid INT, IN p_decision VARCHAR(25))
 BEGIN
     DECLARE v_status VARCHAR(25);
-    SELECT accountstatus INTO v_status FROM vendor WHERE vendorid = p_vendorid FOR UPDATE;
+    SELECT accountstatus INTO v_status FROM vendor WHERE vendorid = p_vendorid;
 
     IF v_status IS NULL THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Vendor not found.';
@@ -805,25 +802,6 @@ BEGIN
        SET accountstatus = p_decision,
            dateapproved = IF(p_decision = 'Verified', NOW(), NULL)
      WHERE vendorid = p_vendorid;
-END //
-
--- ---------------------------------------------------------------------
--- TRIGGER: a line item must be an active product from the order's stall (BR-06)
--- ---------------------------------------------------------------------
-CREATE TRIGGER trg_detail_same_stall
-BEFORE INSERT ON preorderdetail
-FOR EACH ROW
-BEGIN
-    DECLARE v_orderstall INT;
-    DECLARE v_productstall INT;
-    DECLARE v_active TINYINT;
-    SELECT stallid INTO v_orderstall FROM preorder WHERE preorderid = NEW.preorderid;
-    SELECT stallid, isactive INTO v_productstall, v_active FROM product WHERE productid = NEW.productid;
-    IF v_productstall IS NULL OR v_productstall <> v_orderstall THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'All items in one order must come from the same stall.';
-    ELSEIF v_active = 0 THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'This product is no longer available.';
-    END IF;
 END //
 
 DELIMITER ;

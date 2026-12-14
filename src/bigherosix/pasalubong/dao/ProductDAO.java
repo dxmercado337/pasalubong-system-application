@@ -154,9 +154,8 @@ public class ProductDAO {
     // A price change only affects new orders: existing line items keep unitpriceatorder
     public void update(Connection conn, int productId, int vendorId, String name, BigDecimal price, int categoryId)
             throws SQLException {
-        String sql = "UPDATE product p JOIN stall s ON s.stallid = p.stallid " +
-                "SET p.productname = ?, p.unitprice = ?, p.categoryid = ? " +
-                "WHERE p.productid = ? AND s.vendorid = ?";
+        String sql = "UPDATE product SET productname = ?, unitprice = ?, categoryid = ? " +
+                "WHERE productid = ? AND stallid IN (SELECT stallid FROM stall WHERE vendorid = ?)";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, name);
             ps.setBigDecimal(2, price);
@@ -168,8 +167,8 @@ public class ProductDAO {
     }
 
     public void setActive(Connection conn, int productId, int vendorId, boolean active) throws SQLException {
-        String sql = "UPDATE product p JOIN stall s ON s.stallid = p.stallid SET p.isactive = ? " +
-                "WHERE p.productid = ? AND s.vendorid = ?";
+        String sql = "UPDATE product SET isactive = ? " +
+                "WHERE productid = ? AND stallid IN (SELECT stallid FROM stall WHERE vendorid = ?)";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, active ? 1 : 0);
             ps.setInt(2, productId);
@@ -201,8 +200,8 @@ public class ProductDAO {
 
     // Only for a product that was never ordered; the foreign key (RESTRICT) also blocks it otherwise
     public void delete(Connection conn, int productId, int vendorId) throws SQLException {
-        String sql = "DELETE p FROM product p JOIN stall s ON s.stallid = p.stallid " +
-                "WHERE p.productid = ? AND s.vendorid = ?";
+        String sql = "DELETE FROM product " +
+                "WHERE productid = ? AND stallid IN (SELECT stallid FROM stall WHERE vendorid = ?)";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, productId);
             ps.setInt(2, vendorId);

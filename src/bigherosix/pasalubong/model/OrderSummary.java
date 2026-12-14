@@ -3,7 +3,8 @@ package bigherosix.pasalubong.model;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-// One row of vw_order_summary, plus two time checks done by the database clock
+// Model / data transfer object for one row of the vw_order_summary view (order header, customer,
+// stall, total and payment), plus two time checks done with the database clock (NOW())
 public class OrderSummary {
     private int preorderId;
     private LocalDateTime preorderDateTime;
@@ -16,6 +17,7 @@ public class OrderSummary {
     private String customerContact;
     private int stallId;
     private String stallName;
+    private int vendorId;
     private int itemCount;
     private BigDecimal orderTotal;
     private String paymentMethod;   // null if the order was cancelled before payment
@@ -47,6 +49,8 @@ public class OrderSummary {
     public void setStallId(int stallId) { this.stallId = stallId; }
     public String getStallName() { return stallName; }
     public void setStallName(String stallName) { this.stallName = stallName; }
+    public int getVendorId() { return vendorId; }
+    public void setVendorId(int vendorId) { this.vendorId = vendorId; }
     public int getItemCount() { return itemCount; }
     public void setItemCount(int itemCount) { this.itemCount = itemCount; }
     public BigDecimal getOrderTotal() { return orderTotal; }

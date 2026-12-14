@@ -1,5 +1,6 @@
 package bigherosix.pasalubong.dao;
 
+import bigherosix.pasalubong.config.DBConnection;
 import bigherosix.pasalubong.model.Category;
 import bigherosix.pasalubong.model.Product;
 import java.math.BigDecimal;
@@ -10,15 +11,27 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-// product and category tables, and the vw_catalog view (UI-04, UI-05, UI-07, UI-12)
+// Data access object for the product and category tables and the vw_catalog view
+// (UI-04, UI-05, UI-07, UI-12)
 public class ProductDAO {
 
+    // [R] vw_catalog: products a customer may order (active product, active stall, Verified vendor).
+    // Each search option may be null, meaning "any": (? IS NULL OR column = ?).
     private static final String SELECT_CATALOG =
-            "SELECT productid, productname, unitprice, categoryid, categoryname, stallid, stallname FROM vw_catalog ";
+            "SELECT productid, productname, unitprice, categoryid, categoryname, stallid, stallname " +
+            "FROM vw_catalog " +
+            "WHERE (? IS NULL OR categoryid = ?) " +
+            "AND (? IS NULL OR stalladdress LIKE CONCAT('%', ?, '%')) " +
+            "AND (? IS NULL OR stallid = ?) " +
+            "AND (? IS NULL OR productname LIKE CONCAT('%', ?, '%')) " +
+            "AND (? IS NULL OR unitprice <= ?) " +
+            "ORDER BY stallname, productname";
 
-    public List<Category> findCategories(Connection conn) throws SQLException {
-        List<Category> categories = new ArrayList<>();
+    // [R] category
+    public List<Category> findCategories() throws SQLException {
+        Connection conn = DBConnection.getConnection();
         String sql = "SELECT categoryid, categoryname FROM category ORDER BY categoryname";
+        List<Category> categories = new ArrayList<>();
         try (PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
@@ -28,39 +41,22 @@ public class ProductDAO {
         return categories;
     }
 
-    // Orderable products only (vw_catalog); every filter that is null is skipped
-    public List<Product> findCatalog(Connection conn, Integer categoryId, String town, Integer stallId,
-                                     String keyword, BigDecimal maxPrice) throws SQLException {
-        StringBuilder sql = new StringBuilder(SELECT_CATALOG + "WHERE 1 = 1");
-        List<Object> params = new ArrayList<>();
-        if (categoryId != null) {
-            sql.append(" AND categoryid = ?");
-            params.add(categoryId);
-        }
-        if (town != null) {
-            // The town is part of the stall address, e.g. "..., La Trinidad, 2601 Benguet"
-            sql.append(" AND stalladdress LIKE ?");
-            params.add("%" + town + "%");
-        }
-        if (stallId != null) {
-            sql.append(" AND stallid = ?");
-            params.add(stallId);
-        }
-        if (keyword != null) {
-            sql.append(" AND productname LIKE ?");
-            params.add("%" + keyword + "%");
-        }
-        if (maxPrice != null) {
-            sql.append(" AND unitprice <= ?");
-            params.add(maxPrice);
-        }
-        sql.append(" ORDER BY stallname, productname");
-
+    // [R] vw_catalog. town is matched against the stall address, e.g. "..., La Trinidad, 2601 Benguet".
+    public List<Product> findCatalog(Integer categoryId, String town, Integer stallId, String keyword,
+                                     BigDecimal maxPrice) throws SQLException {
+        Connection conn = DBConnection.getConnection();
         List<Product> products = new ArrayList<>();
-        try (PreparedStatement ps = conn.prepareStatement(sql.toString())) {
-            for (int i = 0; i < params.size(); i++) {
-                ps.setObject(i + 1, params.get(i));
-            }
+        try (PreparedStatement ps = conn.prepareStatement(SELECT_CATALOG)) {
+            ps.setObject(1, categoryId);
+            ps.setObject(2, categoryId);
+            ps.setString(3, town);
+            ps.setString(4, town);
+            ps.setObject(5, stallId);
+            ps.setObject(6, stallId);
+            ps.setString(7, keyword);
+            ps.setString(8, keyword);
+            ps.setBigDecimal(9, maxPrice);
+            ps.setBigDecimal(10, maxPrice);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     products.add(readCatalogProduct(rs));
@@ -70,9 +66,12 @@ public class ProductDAO {
         return products;
     }
 
-    // Re-reads one product from vw_catalog; null if it can no longer be ordered
-    public Product findCatalogProduct(Connection conn, int productId) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement(SELECT_CATALOG + "WHERE productid = ?")) {
+    // [R] vw_catalog: re-reads one product; null if it can no longer be ordered
+    public Product findCatalogProduct(int productId) throws SQLException {
+        Connection conn = DBConnection.getConnection();
+        String sql = "SELECT productid, productname, unitprice, categoryid, categoryname, stallid, stallname " +
+                "FROM vw_catalog WHERE productid = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, productId);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? readCatalogProduct(rs) : null;
@@ -80,55 +79,46 @@ public class ProductDAO {
         }
     }
 
-    // A vendor's products (UI-12); stallId and active are optional filters
-    public List<Product> findByVendor(Connection conn, int vendorId, Integer stallId, Boolean active)
-            throws SQLException {
-        StringBuilder sql = new StringBuilder(
-                "SELECT p.productid, p.productname, p.unitprice, p.isactive, p.categoryid, c.categoryname, " +
+    // [R] product, category, stall: a vendor's products (UI-12).
+    // stallId and active are optional (null = any).
+    public List<Product> findByVendor(int vendorId, Integer stallId, Boolean active) throws SQLException {
+        Connection conn = DBConnection.getConnection();
+        String sql = "SELECT p.productid, p.productname, p.unitprice, p.isactive, p.categoryid, c.categoryname, " +
                 "p.stallid, s.stallname " +
                 "FROM product p " +
                 "JOIN category c ON c.categoryid = p.categoryid " +
                 "JOIN stall s ON s.stallid = p.stallid " +
-                "WHERE s.vendorid = ?");
-        if (stallId != null) {
-            sql.append(" AND p.stallid = ?");
-        }
+                "WHERE s.vendorid = ? " +
+                "AND (? IS NULL OR p.stallid = ?) " +
+                "AND (? IS NULL OR p.isactive = ?) " +
+                "ORDER BY s.stallname, p.productname";
+        Integer activeValue = null;
         if (active != null) {
-            sql.append(" AND p.isactive = ?");
+            activeValue = active ? 1 : 0;
         }
-        sql.append(" ORDER BY s.stallname, p.productname");
-
         List<Product> products = new ArrayList<>();
-        try (PreparedStatement ps = conn.prepareStatement(sql.toString())) {
-            int index = 1;
-            ps.setInt(index++, vendorId);
-            if (stallId != null) {
-                ps.setInt(index++, stallId);
-            }
-            if (active != null) {
-                ps.setInt(index, active ? 1 : 0);
-            }
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, vendorId);
+            ps.setObject(2, stallId);
+            ps.setObject(3, stallId);
+            ps.setObject(4, activeValue);
+            ps.setObject(5, activeValue);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    products.add(new Product(
-                            rs.getInt("productid"),
-                            rs.getString("productname"),
-                            rs.getBigDecimal("unitprice"),
-                            rs.getInt("isactive") == 1,
-                            rs.getInt("categoryid"),
-                            rs.getString("categoryname"),
-                            rs.getInt("stallid"),
-                            rs.getString("stallname")));
+                    Product product = readCatalogProduct(rs);
+                    product.setActive(rs.getInt("isactive") == 1);
+                    products.add(product);
                 }
             }
         }
         return products;
     }
 
-    // excludeProductId = 0 for a new product, or the product being edited
-    public boolean isNameTaken(Connection conn, int stallId, String productName, int excludeProductId)
-            throws SQLException {
-        String sql = "SELECT 1 FROM product WHERE stallid = ? AND productname = ? AND productid <> ?";
+    // [R] product: (stallid, productname) is an alternate key.
+    // excludeProductId = 0 for a new product, or the product being edited.
+    public boolean isNameTaken(int stallId, String productName, int excludeProductId) throws SQLException {
+        Connection conn = DBConnection.getConnection();
+        String sql = "SELECT productid FROM product WHERE stallid = ? AND productname = ? AND productid <> ?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, stallId);
             ps.setString(2, productName);
@@ -139,8 +129,9 @@ public class ProductDAO {
         }
     }
 
-    public void add(Connection conn, int stallId, String name, BigDecimal price, int categoryId)
-            throws SQLException {
+    // [C] product. productid is AUTO_INCREMENT.
+    public void add(int stallId, String name, BigDecimal price, int categoryId) throws SQLException {
+        Connection conn = DBConnection.getConnection();
         String sql = "INSERT INTO product (productname, unitprice, isactive, stallid, categoryid) VALUES (?, ?, 1, ?, ?)";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, name);
@@ -151,9 +142,11 @@ public class ProductDAO {
         }
     }
 
-    // A price change only affects new orders: existing line items keep unitpriceatorder
-    public void update(Connection conn, int productId, int vendorId, String name, BigDecimal price, int categoryId)
+    // [U] product (productname, unitprice, categoryid), only in the vendor's own stalls.
+    // A price change only affects new orders: existing line items keep unitpriceatorder.
+    public void update(int productId, int vendorId, String name, BigDecimal price, int categoryId)
             throws SQLException {
+        Connection conn = DBConnection.getConnection();
         String sql = "UPDATE product SET productname = ?, unitprice = ?, categoryid = ? " +
                 "WHERE productid = ? AND stallid IN (SELECT stallid FROM stall WHERE vendorid = ?)";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -166,7 +159,9 @@ public class ProductDAO {
         }
     }
 
-    public void setActive(Connection conn, int productId, int vendorId, boolean active) throws SQLException {
+    // [U] product (isactive), only in the vendor's own stalls
+    public void setActive(int productId, int vendorId, boolean active) throws SQLException {
+        Connection conn = DBConnection.getConnection();
         String sql = "UPDATE product SET isactive = ? " +
                 "WHERE productid = ? AND stallid IN (SELECT stallid FROM stall WHERE vendorid = ?)";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -177,16 +172,22 @@ public class ProductDAO {
         }
     }
 
-    public boolean wasOrdered(Connection conn, int productId) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement("SELECT 1 FROM preorderdetail WHERE productid = ? LIMIT 1")) {
+    // [R] preorderdetail
+    public boolean wasOrdered(int productId) throws SQLException {
+        Connection conn = DBConnection.getConnection();
+        String sql = "SELECT COUNT(*) FROM preorderdetail WHERE productid = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, productId);
             try (ResultSet rs = ps.executeQuery()) {
-                return rs.next();
+                rs.next();
+                return rs.getInt(1) > 0;
             }
         }
     }
 
-    public int countOpenOrdersWith(Connection conn, int productId) throws SQLException {
+    // [R] preorderdetail, preorder: open orders that include this product
+    public int countOpenOrdersWith(int productId) throws SQLException {
+        Connection conn = DBConnection.getConnection();
         String sql = "SELECT COUNT(*) FROM preorderdetail d JOIN preorder o ON o.preorderid = d.preorderid " +
                 "WHERE d.productid = ? AND o.orderstatus IN ('In Progress', 'Ready for Pickup')";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -198,8 +199,10 @@ public class ProductDAO {
         }
     }
 
-    // Only for a product that was never ordered; the foreign key (RESTRICT) also blocks it otherwise
-    public void delete(Connection conn, int productId, int vendorId) throws SQLException {
+    // [D] product, only in the vendor's own stalls. Only for a product that was never ordered:
+    // fk_detail_product (ON DELETE RESTRICT) also refuses it otherwise.
+    public void delete(int productId, int vendorId) throws SQLException {
+        Connection conn = DBConnection.getConnection();
         String sql = "DELETE FROM product " +
                 "WHERE productid = ? AND stallid IN (SELECT stallid FROM stall WHERE vendorid = ?)";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -209,15 +212,17 @@ public class ProductDAO {
         }
     }
 
+    // Catalog rows are always active; findByVendor sets the real isactive value afterwards
     private Product readCatalogProduct(ResultSet rs) throws SQLException {
-        return new Product(
-                rs.getInt("productid"),
-                rs.getString("productname"),
-                rs.getBigDecimal("unitprice"),
-                true,
-                rs.getInt("categoryid"),
-                rs.getString("categoryname"),
-                rs.getInt("stallid"),
-                rs.getString("stallname"));
+        Product product = new Product();
+        product.setProductId(rs.getInt("productid"));
+        product.setProductName(rs.getString("productname"));
+        product.setUnitPrice(rs.getBigDecimal("unitprice"));
+        product.setActive(true);
+        product.setCategoryId(rs.getInt("categoryid"));
+        product.setCategoryName(rs.getString("categoryname"));
+        product.setStallId(rs.getInt("stallid"));
+        product.setStallName(rs.getString("stallname"));
+        return product;
     }
 }

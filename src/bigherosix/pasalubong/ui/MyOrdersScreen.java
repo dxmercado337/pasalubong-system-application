@@ -17,7 +17,6 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-/** UI-06 / UI-07 / UI-08: the customer's orders, with View Items, Pay and Cancel. */
 public class MyOrdersScreen extends JFrame {
 
     private final Customer customer;

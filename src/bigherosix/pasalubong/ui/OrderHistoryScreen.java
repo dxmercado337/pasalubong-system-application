@@ -16,12 +16,10 @@ import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.table.DefaultTableModel;
 
-// UI-06: Order History
 public class OrderHistoryScreen extends Screen {
 
     private final int customerId;
     private final OrderDAO orderDAO = new OrderDAO();
-
     private final JComboBox<String> statusBox = new JComboBox<>();
     private final JTextField orderFromField = new JTextField(9);
     private final JTextField orderToField = new JTextField(9);
@@ -29,13 +27,11 @@ public class OrderHistoryScreen extends Screen {
     private final JTextField pickupToField = new JTextField(9);
     private final JComboBox<String> stallBox = new JComboBox<>();
     private final JComboBox<String> paymentStatusBox = new JComboBox<>();
-    private final DefaultTableModel model = UiUtil.tableModel("Order #", "Pick-up", "Stall", "Total", "Status",
-            "Payment");
+    private final DefaultTableModel model = UiUtil.tableModel("Order #", "Pick-up", "Stall", "Total", "Status","Payment");
     private final JTable table = UiUtil.table(model);
 
     private OrderFilter filter = new OrderFilter();
-    private List<OrderSummary> orders = new ArrayList<>();
-    // The stalls that appear in this customer's orders, for the stall filter
+    private List<OrderSummary> orders = new ArrayList<>(); // The stalls that appear in this customer's orders, for the stall filter
     private final List<Integer> stallIds = new ArrayList<>();
 
     public OrderHistoryScreen(MainApp app, int customerId) {
@@ -68,8 +64,7 @@ public class OrderHistoryScreen extends Screen {
         clearButton.addActionListener(e -> clearFilters());
         openButton.addActionListener(e -> openSelected());
         backButton.addActionListener(e -> app.back());
-        UiUtil.onDoubleClick(table, this::openSelected);
-        // Status badges for the order and its payment
+        UiUtil.onDoubleClick(table, this::openSelected);  // Status badges for the order and its payment
         UiUtil.badgeColumn(table, 4);
         UiUtil.badgeColumn(table, 5);
 
@@ -87,7 +82,6 @@ public class OrderHistoryScreen extends Screen {
         add(UiUtil.row(openButton, backButton), BorderLayout.SOUTH);
     }
 
-    @Override
     public void refresh() {
         run(() -> {
             orders = orderDAO.findCustomerOrders(conn(), customerId, filter);

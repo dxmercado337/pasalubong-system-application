@@ -19,7 +19,6 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-/** UI-13: Vendor Orders (view items, mark ready, complete pick-up, cancel). */
 public class VendorOrdersScreen extends JFrame {
 
     private final Vendor vendor;

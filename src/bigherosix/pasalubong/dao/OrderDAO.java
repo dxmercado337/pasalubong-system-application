@@ -2,7 +2,7 @@ package bigherosix.pasalubong.dao;
 
 /**
  * @author Dylan Xchyler A. Mercado
- * Main Contributor for the re-cording of OrderDAO
+ * Main Contributor for the re-coding of OrderDAO
  */
 
 import bigherosix.pasalubong.config.DBConnection;

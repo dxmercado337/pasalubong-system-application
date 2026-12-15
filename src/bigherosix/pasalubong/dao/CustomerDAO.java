@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
 public class CustomerDAO {
 
     /**
-     * This method reads and finds the customer whose email AND password hash both match what was typed in the boxes
+     * This method reads and finds the customer whose email and password hash both match what was typed in the boxes
      */
     public Customer logIn(String email, String password) throws SQLException {
         Connection conn = DBConnection.getConnection();

@@ -26,7 +26,6 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-/** UI-04: Browse Catalog and Cart. */
 public class CatalogScreen extends JFrame {
 
     private final Customer customer;

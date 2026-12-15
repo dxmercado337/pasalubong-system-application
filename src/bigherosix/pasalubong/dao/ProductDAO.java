@@ -26,16 +26,13 @@ public class ProductDAO {
         return categories;
     }
 
-    public List<Product> findCatalog(Connection conn, Integer categoryId, String town, Integer stallId,
-                                     String keyword, BigDecimal maxPrice) throws SQLException {
-        StringBuilder sql = new StringBuilder(SELECT_CATALOG + "WHERE 1 = 1");
+    public List<Product> findCatalog(Connection conn, Integer categoryId, String town, Integer stallId, String keyword, BigDecimal maxPrice) throws SQLException { StringBuilder sql = new StringBuilder(SELECT_CATALOG + "WHERE 1 = 1");
         List<Object> params = new ArrayList<>();
         if (categoryId != null) {
             sql.append(" AND categoryid = ?");
             params.add(categoryId);
         }
         if (town != null) {
-            // The town is part of the stall address, e.g. "..., La Trinidad, 2601 Benguet"
             sql.append(" AND stalladdress LIKE ?");
             params.add("%" + town + "%");
         }
@@ -134,8 +131,7 @@ public class ProductDAO {
     }
 
     public void add(Connection conn, int stallId, String name, BigDecimal price, int categoryId)
-            throws SQLException {
-        String sql = "INSERT INTO product (productname, unitprice, isactive, stallid, categoryid) VALUES (?, ?, 1, ?, ?)";
+            throws SQLException { String sql = "INSERT INTO product (productname, unitprice, isactive, stallid, categoryid) VALUES (?, ?, 1, ?, ?)";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, name);
             ps.setBigDecimal(2, price);
@@ -146,10 +142,7 @@ public class ProductDAO {
     }
     
     public void update(Connection conn, int productId, int vendorId, String name, BigDecimal price, int categoryId)
-            throws SQLException {
-        String sql = "UPDATE product p JOIN stall s ON s.stallid = p.stallid " +
-                "SET p.productname = ?, p.unitprice = ?, p.categoryid = ? " +
-                "WHERE p.productid = ? AND s.vendorid = ?";
+            throws SQLException { String sql = "UPDATE product p JOIN stall s ON s.stallid = p.stallid " + "SET p.productname = ?, p.unitprice = ?, p.categoryid = ? " + "WHERE p.productid = ? AND s.vendorid = ?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, name);
             ps.setBigDecimal(2, price);
@@ -160,9 +153,7 @@ public class ProductDAO {
         }
     }
 
-    public void setActive(Connection conn, int productId, int vendorId, boolean active) throws SQLException {
-        String sql = "UPDATE product p JOIN stall s ON s.stallid = p.stallid SET p.isactive = ? " +
-                "WHERE p.productid = ? AND s.vendorid = ?";
+    public void setActive(Connection conn, int productId, int vendorId, boolean active) throws SQLException { String sql = "UPDATE product p JOIN stall s ON s.stallid = p.stallid SET p.isactive = ? " + "WHERE p.productid = ? AND s.vendorid = ?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, active ? 1 : 0);
             ps.setInt(2, productId);
@@ -181,8 +172,7 @@ public class ProductDAO {
     }
 
     public int countOpenOrdersWith(Connection conn, int productId) throws SQLException {
-        String sql = "SELECT COUNT(*) FROM preorderdetail d JOIN preorder o ON o.preorderid = d.preorderid " +
-                "WHERE d.productid = ? AND o.orderstatus IN ('In Progress', 'Ready for Pickup')";
+        String sql = "SELECT COUNT(*) FROM preorderdetail d JOIN preorder o ON o.preorderid = d.preorderid " + "WHERE d.productid = ? AND o.orderstatus IN ('In Progress', 'Ready for Pickup')";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, productId);
             try (ResultSet rs = ps.executeQuery()) {
@@ -193,8 +183,7 @@ public class ProductDAO {
     }
 
     public void delete(Connection conn, int productId, int vendorId) throws SQLException {
-        String sql = "DELETE p FROM product p JOIN stall s ON s.stallid = p.stallid " +
-                "WHERE p.productid = ? AND s.vendorid = ?";
+        String sql = "DELETE p FROM product p JOIN stall s ON s.stallid = p.stallid " + "WHERE p.productid = ? AND s.vendorid = ?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, productId);
             ps.setInt(2, vendorId);

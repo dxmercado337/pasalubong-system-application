@@ -10,7 +10,6 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 
-// UI-04: the Cart, kept in the app's memory only
 public class CartScreen extends Screen {
 
     private final List<CartItem> cart;
@@ -34,7 +33,6 @@ public class CartScreen extends Screen {
         add(UiUtil.row(totalLabel, checkoutButton, backButton), BorderLayout.SOUTH);
     }
 
-    @Override
     public void refresh() {
         // One row per item, each with its own + and - buttons and a Remove button
         itemsPanel.removeAll();

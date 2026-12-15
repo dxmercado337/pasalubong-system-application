@@ -7,42 +7,24 @@ import bigherosix.pasalubong.model.Category;
 import bigherosix.pasalubong.model.Product;
 import bigherosix.pasalubong.model.Stall;
 import bigherosix.pasalubong.util.Validator;
-import java.awt.BorderLayout;
-import java.awt.Font;
-import java.awt.GridLayout;
+import java.awt.*;
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.List;
-import javax.swing.BorderFactory;
-import javax.swing.BoxLayout;
-import javax.swing.JButton;
-import javax.swing.JComboBox;
-import javax.swing.JComponent;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JSpinner;
-import javax.swing.JTextField;
-import javax.swing.SpinnerNumberModel;
+import java.util.*;
+import javax.swing.*;
 
-// UI-04: Browse Catalog & Cart (the cart opens from the Cart button)
 public class CatalogScreen extends Screen {
 
     private static final String[] TOWNS = {UiUtil.ANY, "Baguio City", "La Trinidad"};
-
     private final List<CartItem> cart;
     private final ProductDAO productDAO = new ProductDAO();
     private final StallDAO stallDAO = new StallDAO();
-
     private final JTextField searchField = new JTextField(15);
     private final JComboBox<String> categoryBox = new JComboBox<>();
     private final JComboBox<String> townBox = new JComboBox<>(TOWNS);
     private final JComboBox<String> stallBox = new JComboBox<>();
     private final JTextField maxPriceField = new JTextField(7);
-    // The product cards, three per row
     private final JPanel cardsPanel = new JPanel(new GridLayout(0, 3, 10, 10));
     private final JButton cartButton = new JButton();
-
     private List<Category> categories = new ArrayList<>();
     private List<Stall> stalls = new ArrayList<>();
 
@@ -67,8 +49,6 @@ public class CatalogScreen extends Screen {
         top.add(UiUtil.row(new JLabel("Stall"), stallBox, new JLabel("Max price"), maxPriceField,
                 searchButton, clearButton));
         add(top, BorderLayout.NORTH);
-
-        // The cards keep their height at the top of the list instead of stretching
         JPanel listPanel = new JPanel(new BorderLayout());
         listPanel.add(cardsPanel, BorderLayout.NORTH);
         JScrollPane scroll = new JScrollPane(listPanel);
@@ -90,7 +70,6 @@ public class CatalogScreen extends Screen {
         });
     }
 
-    @Override
     public void refresh() {
         cartButton.setText("Cart (" + cart.size() + ")");
         loadProducts();
@@ -110,7 +89,6 @@ public class CatalogScreen extends Screen {
                 return;
             }
         }
-        // Index 0 of each list is "Any"
         Integer categoryId = categoryBox.getSelectedIndex() > 0
                 ? categories.get(categoryBox.getSelectedIndex() - 1).getCategoryId() : null;
         String town = townBox.getSelectedIndex() > 0 ? (String) townBox.getSelectedItem() : null;
@@ -132,8 +110,7 @@ public class CatalogScreen extends Screen {
             cardsPanel.repaint();
         });
     }
-
-    // One product card: name, price, stall, category, quantity and Add to Cart
+    
     private JPanel productCard(Product p) {
         JLabel nameLabel = new JLabel(p.getProductName());
         nameLabel.setFont(nameLabel.getFont().deriveFont(Font.BOLD, 14f));
@@ -176,7 +153,6 @@ public class CatalogScreen extends Screen {
     }
 
     private void addToCart(Product product, int quantity) {
-        // One order is picked up at one stall, so the cart holds one stall only (BR-06)
         if (!cart.isEmpty() && cart.get(0).getProduct().getStallId() != product.getStallId()) {
             String cartStall = cart.get(0).getProduct().getStallName();
             if (!UiUtil.confirm(this, "Your cart has items from " + cartStall + ". Clear it and start a new cart?")) {

@@ -1,10 +1,5 @@
 package bigherosix.pasalubong.dao;
 
-/**
- * @author Kim Jerald G. Mendoza
- * Main Contributor for the re-coding of CustomerDAO
- */
-
 import bigherosix.pasalubong.config.DBConnection;
 import bigherosix.pasalubong.model.Customer;
 
@@ -13,11 +8,14 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
-
-/** Data access methods for the customer table. */
+/**
+ *     @author Kim Jerald G. Mendoza
+ *     Data access methods for the customer table. */
 public class CustomerDAO {
 
-    // [R] customer: returns the customer, or null if the email or password is wrong
+    /**
+     * R: This method finds the customer whose email AND password hash both match what was typed in the boxes
+     */
     public Customer logIn(String email, String password) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "SELECT * FROM customer WHERE email = ? AND password = ?";
@@ -33,7 +31,9 @@ public class CustomerDAO {
         return null;
     }
 
-    // [R] customer
+    /**
+     * R: This method loads one customer by their ID. This is also where we load the customers information and details.
+     */
     public Customer findById(int customerId) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "SELECT * FROM customer WHERE customerid = ?";
@@ -48,8 +48,9 @@ public class CustomerDAO {
         return null;
     }
 
-    // [R] customer: true if another customer already uses this email or contact number
-    // (use customerId 0 for a new account)
+    /**
+     * R: This method checks if the email or contact number is already used by a different customer. The customer's own ID is skipped so they can keep their own details when updating.
+     */
     public boolean isEmailOrContactUsed(String email, String contactNo, int customerId) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "SELECT COUNT(*) FROM customer "
@@ -65,7 +66,9 @@ public class CustomerDAO {
         }
     }
 
-    // [C] customer
+    /**
+     * C: This method creates a new customer row. The date registered is set to the current date and time.
+     */
     public void register(Customer c) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "INSERT INTO customer (fullname, email, password, contactno, dateregistered) "
@@ -79,7 +82,9 @@ public class CustomerDAO {
         }
     }
 
-    // [U] customer: name, email and contact number
+    /**
+     * U: This method updates the customer's name, email and contact number.
+     */
     public void updateProfile(Customer c) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "UPDATE customer SET fullname = ?, email = ?, contactno = ? WHERE customerid = ?";
@@ -92,7 +97,9 @@ public class CustomerDAO {
         }
     }
 
-    // [U] customer.password
+    /**
+     * U: This method changes the customer's password to the new one.
+     */
     public void changePassword(int customerId, String newPassword) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "UPDATE customer SET password = ? WHERE customerid = ?";
@@ -103,7 +110,9 @@ public class CustomerDAO {
         }
     }
 
-    // [R] preorder: how many orders the customer has
+    /**
+     * R: This method counts how many pre-orders the customer has.
+     */
     public int countOrders(int customerId) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "SELECT COUNT(*) FROM preorder WHERE customerid = ?";
@@ -116,7 +125,9 @@ public class CustomerDAO {
         }
     }
 
-    // [D] customer (only called when the customer has no orders)
+    /**
+     * D: This method deletes the customer's account. This is only called when the customer has no orders.
+     */
     public void delete(int customerId) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "DELETE FROM customer WHERE customerid = ?";
@@ -126,6 +137,9 @@ public class CustomerDAO {
         }
     }
 
+    /**
+     * This method turns the current row of the result into a Customer object so the other methods can return it.
+     */
     private Customer readCustomer(ResultSet rs) throws SQLException {
         Customer c = new Customer();
         c.setCustomerId(rs.getInt("customerid"));

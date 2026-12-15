@@ -2,11 +2,8 @@ package bigherosix.pasalubong.util;
 
 import java.math.BigDecimal;
 
-// Field rules from UI-02 and UI-12; the database CHECK constraints are the second safety net
+// Field rules use the database to CHECK constraints are the second safety net
 public class Validator {
-
-    // Column sizes in BigHeroSixFin.sql: names and emails VARCHAR(100), addresses VARCHAR(255),
-    // prices DECIMAL(10,2)
     public static final int MAX_NAME = 100;
     public static final int MAX_ADDRESS = 255;
     public static final BigDecimal MAX_PRICE = new BigDecimal("99999999.99");
@@ -27,7 +24,7 @@ public class Validator {
         return password.length() >= 6;
     }
 
-    // Price must be above 0, at most 99,999,999.99, with at most 2 decimals
+    // Price must be >0 and maxes at 99,999,999.99, also their decimals are limited to 2 or the hundreths
     public static boolean isValidPrice(BigDecimal price) {
         return price.compareTo(BigDecimal.ZERO) > 0 && price.compareTo(MAX_PRICE) <= 0
                 && price.stripTrailingZeros().scale() <= 2;

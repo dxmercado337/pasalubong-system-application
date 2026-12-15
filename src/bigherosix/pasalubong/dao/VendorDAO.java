@@ -17,7 +17,8 @@ import java.time.LocalDateTime;
 /** Data access methods for the vendor table. */
 public class VendorDAO {
 
-    // [R] vendor: returns the vendor, or null if the email or password is wrong
+    // Checks the email and password against the vendor table.
+    // Returns the matching Vendor, or null if the email or password is wrong.
     public Vendor logIn(String email, String password) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "SELECT * FROM vendor WHERE email = ? AND password = ?";
@@ -33,7 +34,8 @@ public class VendorDAO {
         return null;
     }
 
-    // [R] vendor
+    // Looks up a single vendor using their unique vendor ID.
+    // Returns the Vendor, or null if no vendor has that ID.
     public Vendor findById(int vendorId) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "SELECT * FROM vendor WHERE vendorid = ?";
@@ -48,8 +50,8 @@ public class VendorDAO {
         return null;
     }
 
-    // [R] vendor: true if another vendor already uses this email or contact number
-    // (use vendorId 0 for a new account)
+    // Returns true if ANOTHER vendor already uses this email or contact number.
+    // Pass vendorId 0 when registering, or the vendor's own ID when editing a profile.
     public boolean isEmailOrContactUsed(String email, String contactNo, int vendorId) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "SELECT COUNT(*) FROM vendor "
@@ -65,7 +67,8 @@ public class VendorDAO {
         }
     }
 
-    // [C] vendor (a new vendor waits for approval: accountstatus = 'Ongoing Verification')
+    // Inserts a new vendor account with the registration date set to NOW().
+    // The account starts as 'Ongoing Verification' until an admin approves it.
     public void register(Vendor v) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "INSERT INTO vendor (ownername, email, password, contactno, accountstatus, dateregistered) "
@@ -79,7 +82,8 @@ public class VendorDAO {
         }
     }
 
-    // [U] vendor: name, email and contact number
+    // Updates the owner name, email and contact number of an existing vendor.
+    // The vendor is found by vendorId; the password and status are left unchanged.
     public void updateProfile(Vendor v) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "UPDATE vendor SET ownername = ?, email = ?, contactno = ? WHERE vendorid = ?";
@@ -92,7 +96,8 @@ public class VendorDAO {
         }
     }
 
-    // [U] vendor.password
+    // Replaces the vendor's password with the new one.
+    // Only the password column is changed; all other profile details stay the same.
     public void changePassword(int vendorId, String newPassword) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "UPDATE vendor SET password = ? WHERE vendorid = ?";
@@ -103,7 +108,8 @@ public class VendorDAO {
         }
     }
 
-    // [R] stall: how many stalls the vendor owns
+    // Counts how many stalls are owned by the given vendor.
+    // Used to check if the vendor can be safely deleted (0 stalls = allowed).
     public int countStalls(int vendorId) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "SELECT COUNT(*) FROM stall WHERE vendorid = ?";
@@ -116,7 +122,8 @@ public class VendorDAO {
         }
     }
 
-    // [D] vendor (only called when the vendor owns no stalls)
+    // Permanently removes the vendor record from the database.
+    // Only call this when countStalls() returns 0, so no stall is left without an owner.
     public void delete(int vendorId) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "DELETE FROM vendor WHERE vendorid = ?";
@@ -126,6 +133,8 @@ public class VendorDAO {
         }
     }
 
+    // Helper: converts the current row of a ResultSet into a Vendor object.
+    // Reads every vendor column, including the registered and approved timestamps.
     private Vendor readVendor(ResultSet rs) throws SQLException {
         Vendor v = new Vendor();
         v.setVendorId(rs.getInt("vendorid"));

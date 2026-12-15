@@ -3,12 +3,8 @@ package bigherosix.pasalubong.dao;
 import bigherosix.pasalubong.model.Category;
 import bigherosix.pasalubong.model.Product;
 import java.math.BigDecimal;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.util.ArrayList;
-import java.util.List;
+import java.sql.*;
+import java.util.*;
 
 public class ProductDAO {
     private static final String SELECT_CATALOG = "SELECT productid, productname, unitprice, categoryid, categoryname, stallid, stallname FROM vw_catalog ";

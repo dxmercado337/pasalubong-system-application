@@ -12,7 +12,6 @@ import java.awt.BorderLayout;
 import java.awt.GridLayout;
 import java.sql.SQLException;
 
-/** UI-10: Vendor Home. The buttons depend on the vendor's account status. */
 public class VendorHomeScreen extends JFrame {
 
     private final Vendor vendor;

@@ -5,21 +5,20 @@ package bigherosix.pasalubong.dao;
  * Main Contributor for re-coding the StallDAO
  */
 
+
 import bigherosix.pasalubong.config.DBConnection;
 import bigherosix.pasalubong.model.Stall;
+import java.sql.*;
+import java.time.*;
+import java.util.*;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.time.LocalTime;
-import java.util.ArrayList;
-import java.util.List;
 
 /** Data access methods for the stall table. */
 public class StallDAO {
 
-    // [R] stall, product, preorder: the vendor's stalls with counts from subqueries
+
+
+    // Fetches all stalls belonging to a specific vendor, sorted alphabetically. It uses SQL subqueries to attach three extra metrics to each
     public List<Stall> findByVendor(int vendorId) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "SELECT s.*, "
@@ -44,7 +43,8 @@ public class StallDAO {
         return stalls;
     }
 
-    // [R] stall
+
+    //checks and return a stall by its id
     public Stall findById(int stallId) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "SELECT * FROM stall WHERE stallid = ?";
@@ -59,7 +59,8 @@ public class StallDAO {
         return null;
     }
 
-    // [R] stall: true if another stall already has this name (use stallId 0 for a new stall)
+
+    //  checks if another stall used a given name
     public boolean isNameUsed(String stallName, int stallId) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "SELECT COUNT(*) FROM stall WHERE stallname = ? AND stallid <> ?";
@@ -73,7 +74,8 @@ public class StallDAO {
         }
     }
 
-    // [C] stall
+
+    //adding stall
     public void add(Stall s) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "INSERT INTO stall (stallname, stalladdress, opentime, closetime, isactive, vendorid) "
@@ -88,7 +90,8 @@ public class StallDAO {
         }
     }
 
-    // [R] preorder: open orders of the stall whose pick-up time is outside the given hours
+
+    //couts on how many pre-orders for pick up by an time or day
     public int countOrdersOutsideHours(int stallId, LocalTime open, LocalTime close) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "SELECT COUNT(*) FROM preorder "
@@ -106,9 +109,8 @@ public class StallDAO {
         }
     }
 
-    // [U] stall: name, address and hours of one of the vendor's stalls.
-    // Nothing changes if an open order's pick-up time would fall outside the new hours.
-    // Returns false if the stall was not updated.
+
+    // update stalls and products
     public boolean update(Stall s) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "UPDATE stall SET stallname = ?, stalladdress = ?, opentime = ?, closetime = ? "
@@ -131,8 +133,8 @@ public class StallDAO {
         }
     }
 
-    // [U] stall.isactive = 0: close one of the vendor's stalls, only if it has no open orders.
-    // Returns false if the stall was not closed.
+
+    //close a stall
     public boolean close(int stallId, int vendorId) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "UPDATE stall SET isactive = 0 "
@@ -147,7 +149,7 @@ public class StallDAO {
         }
     }
 
-    // [U] stall.isactive = 1: reopen one of the vendor's stalls
+    //reopening a stall
     public boolean reopen(int stallId, int vendorId) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "UPDATE stall SET isactive = 1 WHERE stallid = ? AND vendorid = ?";
@@ -158,8 +160,8 @@ public class StallDAO {
         }
     }
 
-    // [D] stall: one of the vendor's stalls. The foreign keys from product and preorder
-    // (ON DELETE RESTRICT) refuse the delete if the stall has products or orders.
+
+    //delete a stall if
     public boolean delete(int stallId, int vendorId) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "DELETE FROM stall WHERE stallid = ? AND vendorid = ?";
@@ -170,6 +172,8 @@ public class StallDAO {
         }
     }
 
+
+    //: A private mapper that extracts columns from a database
     private Stall readStall(ResultSet rs) throws SQLException {
         Stall s = new Stall();
         s.setStallId(rs.getInt("stallid"));

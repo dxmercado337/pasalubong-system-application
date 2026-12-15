@@ -25,11 +25,9 @@ import javax.swing.JTable;
 import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableModel;
 
-// UI-05: Checkout
 public class CheckoutScreen extends Screen {
 
-    private static final String PICKUP_REFUSED = "That pick-up time is not allowed. Choose a time at least 2 hours "
-            + "from now,\nno more than 30 days ahead, and inside the stall's opening hours.";
+    private static final String PICKUP_REFUSED = "That pick-up time is not allowed. Choose a time at least 2 hours " + "from now,\nno more than 30 days ahead, and inside the stall's opening hours.";
 
     private final int customerId;
     private final List<CartItem> cart;
@@ -77,20 +75,16 @@ public class CheckoutScreen extends Screen {
         add(bottom, BorderLayout.SOUTH);
     }
 
-    @Override
     public void refresh() {
         run(() -> {
             String notice = rereadCart();
             showSummary();
             if (!notice.isEmpty()) {
-                // Shown once the screen is on display
                 SwingUtilities.invokeLater(() -> UiUtil.showMessage(this, notice));
             }
         });
     }
 
-    // [R] vw_catalog: reads every cart item again. An item that became unavailable is removed,
-    // and a changed price replaces the old one. Returns the notice for the customer (or "").
     private String rereadCart() throws SQLException {
         StringBuilder notice = new StringBuilder();
         Iterator<CartItem> it = cart.iterator();
@@ -114,8 +108,7 @@ public class CheckoutScreen extends Screen {
         }
         return notice.toString();
     }
-
-    // The order summary, the pick-up stall and the times inside its opening hours
+    
     private void showSummary() throws SQLException {
         model.setRowCount(0);
         stallPanel.removeAll();
@@ -135,7 +128,6 @@ public class CheckoutScreen extends Screen {
         stallPanel.add(UiUtil.row(new JLabel(stall.getStallAddress())));
         stallPanel.add(UiUtil.row(new JLabel("Open " + UiUtil.format(stall.getOpenTime()) + " - "
                 + UiUtil.format(stall.getCloseTime()))));
-        // The picker only offers times inside the stall's hours
         UiUtil.fillTimes(timeBox, stall.getOpenTime(), stall.getCloseTime());
         stallPanel.revalidate();
         stallPanel.repaint();

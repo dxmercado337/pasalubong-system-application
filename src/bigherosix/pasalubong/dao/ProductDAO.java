@@ -73,7 +73,7 @@ public class ProductDAO {
                 "p.stallid, s.stallname " +
                 "FROM product p " +
                 "JOIN category c ON c.categoryid = p.categoryid " +
-                "JOIN stall s ON s.stallid = p.stallid " +
+                "JOIN stalls ON s.stallid = p.stallid " +
                 "WHERE s.vendorid = ?");
         if (stallId != null) {
             sql.append(" AND p.stallid = ?");

@@ -15,9 +15,6 @@ import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
 /**
- * PA-Salubong: Online Pasalubong Pre-Order System.
- * Opens the app window and moves between the screens; everyone starts at the Main Portal (UI-01).
- *
  * @author Kaile Chemf Corpuz
  * @author Lance Derick Hsia
  * @author Kim Jerald Mendoza
@@ -29,12 +26,10 @@ public class MainApp {
 
     private Connection conn;
     private final JFrame frame = new JFrame("PA-Salubong: Online Pasalubong Pre-Order");
-    // Screens the user came from, so Back can return to them
     private final Deque<Screen> history = new ArrayDeque<>();
     private Screen current;
-    // The mint area that holds the current screen
     private final JPanel page = new JPanel(new BorderLayout());
-
+    
     public MainApp(Connection conn) {
         this.conn = conn;
     }
@@ -44,8 +39,7 @@ public class MainApp {
         try {
             conn = DBConnection.getConnection();
         } catch (SQLException e) {
-            JOptionPane.showMessageDialog(null, "Cannot connect to the database:\n" + e.getMessage(),
-                    "PA-Salubong", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(null, "Cannot connect to the database:\n" + e.getMessage(), "PA-Salubong", JOptionPane.ERROR_MESSAGE);
             return;
         }
         SwingUtilities.invokeLater(() -> new MainApp(conn).start());
@@ -55,7 +49,6 @@ public class MainApp {
         UiUtil.applyTheme();
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.addWindowListener(new WindowAdapter() {
-            @Override
             public void windowClosing(WindowEvent e) {
                 try {
                     conn.close();
@@ -73,7 +66,6 @@ public class MainApp {
     }
 
     // Returns the database connection. If MySQL was restarted or the connection timed out
-    // (for example after the laptop slept), a new connection is opened first.
     public Connection getConnection() throws SQLException {
         if (!conn.isValid(2)) {
             conn = DBConnection.getConnection();
@@ -103,7 +95,7 @@ public class MainApp {
         open(next);
     }
 
-    // Starts over with no Back history: after logging in, logging out or deleting an account
+    // Starts over with no Back history after logging in, logging out or deleting an account
     public void showFirst(Screen first) {
         history.clear();
         show(first);
@@ -118,7 +110,6 @@ public class MainApp {
         page.repaint();
     }
 
-    // The window: header bar on top, the mint page with the current screen below it
     private void buildWindow() {
         page.setBackground(UiUtil.MINT);
         page.setBorder(BorderFactory.createEmptyBorder(14, 18, 14, 18));

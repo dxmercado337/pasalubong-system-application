@@ -20,7 +20,6 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 
-/** UI-11: Stall Management. */
 public class StallScreen extends JFrame {
 
     private final Vendor vendor;

@@ -18,7 +18,6 @@ import javax.swing.JTextField;
 import java.awt.BorderLayout;
 import java.sql.SQLException;
 
-/** UI-02: Registration for customers and vendors. */
 public class RegisterScreen extends JFrame {
 
     private final JComboBox<String> roleBox = new JComboBox<>(new String[]{"Customer", "Vendor"});

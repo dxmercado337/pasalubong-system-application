@@ -27,7 +27,6 @@ import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 
-/** UI-05: Checkout. */
 public class CheckoutScreen extends JFrame {
 
     private final Customer customer;

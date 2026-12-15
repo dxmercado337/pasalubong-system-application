@@ -8,11 +8,11 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 
-// Handles all database work for the vendor table (log in, register, update, delete, and checks).
-//Every method receives an open Connection and runs one SQL query.
+// Handles all database work for the vendor table (log in, register, update, delete, and checks)
+//Every method receives an open Connection and runs one SQL query
 public class VendorDAO {
 
-    // Shared start of every SELECT; passwordhash is left out so the hash is never loaded.
+    // Shared start of every SELECT; passwordhash is left out so the hash is never loaded
     private static final String SELECT_VENDOR =
             "SELECT vendorid, ownername, email, contactno, accountstatus, dateregistered, dateapproved FROM vendor ";
 
@@ -27,7 +27,7 @@ public class VendorDAO {
         }
     }
     
-    // Finds one vendor by ID; returns null if no vendor has that ID.
+    // Finds one vendor by ID; returns null if no vendor has that ID
     public Vendor findById(Connection conn, int vendorId) throws SQLException {
         try (PreparedStatement ps = conn.prepareStatement(SELECT_VENDOR + "WHERE vendorid = ?")) {
             ps.setInt(1, vendorId);
@@ -35,18 +35,18 @@ public class VendorDAO {
         }
     }
 
-    // True if another vendor uses this email; pass 0 as excludeVendorId when registering.
+    // True if another vendor uses this email; pass 0 as excludeVendorId when registering
     // excludeVendorId = 0 for a new account, or the logged-in vendor when editing
     public boolean isEmailTaken(Connection conn, String email, int excludeVendorId) throws SQLException {
         return exists(conn, "SELECT 1 FROM vendor WHERE email = ? AND vendorid <> ?", email, excludeVendorId);
     }
 
-    // Same as isEmailTaken, but for the contact number.
+    // Same as isEmailTaken, but for the contact number
     public boolean isContactNoTaken(Connection conn, String contactNo, int excludeVendorId) throws SQLException {
         return exists(conn, "SELECT 1 FROM vendor WHERE contactno = ? AND vendorid <> ?", contactNo, excludeVendorId);
     }
 
-    // Creates an account with status "Ongoing Verification"; the password is saved as a hash.
+    // Creates an account with status "Ongoing Verification"; the password is saved as a hash
     public void register(Connection conn, String ownerName, String email, String password, String contactNo)
             throws SQLException {
         String sql = "INSERT INTO vendor (ownername, email, passwordhash, contactno, accountstatus, dateregistered) " +
@@ -60,7 +60,7 @@ public class VendorDAO {
         }
     }
 
-    // Changes the name, email, and contact number of one vendor (not the password or status).
+    // Changes the name, email, and contact number of one vendor (not the password or status)
     public void updateProfile(Connection conn, int vendorId, String ownerName, String email, String contactNo)
             throws SQLException {
         String sql = "UPDATE vendor SET ownername = ?, email = ?, contactno = ? WHERE vendorid = ?";
@@ -73,7 +73,7 @@ public class VendorDAO {
         }
     }
 
-    // True if the typed password matches the saved one; used to confirm the old password.
+    // True if the typed password matches the saved one; used to confirm the old password
     public boolean isPasswordCorrect(Connection conn, int vendorId, String password) throws SQLException {
         String sql = "SELECT 1 FROM vendor WHERE vendorid = ? AND passwordhash = ?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -85,7 +85,7 @@ public class VendorDAO {
         }
     }
 
-    // Replaces the saved password with the new one; only the hash is stored.
+    // Replaces the saved password with the new one; only the hash is stored
     public void changePassword(Connection conn, int vendorId, String newPassword) throws SQLException {
         try (PreparedStatement ps = conn.prepareStatement("UPDATE vendor SET passwordhash = ? WHERE vendorid = ?")) {
             ps.setString(1, PasswordUtil.hash(newPassword));
@@ -94,7 +94,7 @@ public class VendorDAO {
         }
     }
 
-    // True if the vendor owns at least one stall; check this before delete.
+    // True if the vendor owns at least one stall; check this before delete
     public boolean hasStalls(Connection conn, int vendorId) throws SQLException {
         try (PreparedStatement ps = conn.prepareStatement("SELECT 1 FROM stall WHERE vendorid = ? LIMIT 1")) {
             ps.setInt(1, vendorId);
@@ -104,7 +104,7 @@ public class VendorDAO {
         }
     }
 
-    // Removes one vendor; blocked with a SQLException if the vendor still has stalls.
+    // Removes one vendor; blocked with a SQLException if the vendor still has stalls
     // Only for a vendor with no stalls; the foreign key (RESTRICT) also blocks it otherwise
     public void delete(Connection conn, int vendorId) throws SQLException {
         try (PreparedStatement ps = conn.prepareStatement("DELETE FROM vendor WHERE vendorid = ?")) {
@@ -124,7 +124,7 @@ public class VendorDAO {
         }
     }
 
-    // Helper that builds a Vendor from the first record (row) found, or null if none.
+    // Helper that builds a Vendor from the first record (row) found, or null if none
     private Vendor readOne(PreparedStatement ps) throws SQLException {
         try (ResultSet rs = ps.executeQuery()) {
             if (!rs.next()) {

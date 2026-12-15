@@ -1,5 +1,10 @@
 package bigherosix.pasalubong.dao;
 
+/**
+ * @author Dylan Xchyler A. Mercado
+ * Main Contributor for the re-cording of OrderDAO
+ */
+
 import bigherosix.pasalubong.config.DBConnection;
 import bigherosix.pasalubong.model.CartItem;
 import bigherosix.pasalubong.model.Order;

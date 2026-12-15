@@ -27,7 +27,7 @@ public class VendorDAO {
         }
     }
     
-    // Finds one vendor by ID; returns null if no vendor has that ID
+    // Finds one vendor by ID, returns null if no vendor has that ID
     public Vendor findById(Connection conn, int vendorId) throws SQLException {
         try (PreparedStatement ps = conn.prepareStatement(SELECT_VENDOR + "WHERE vendorid = ?")) {
             ps.setInt(1, vendorId);
@@ -46,7 +46,7 @@ public class VendorDAO {
         return exists(conn, "SELECT 1 FROM vendor WHERE contactno = ? AND vendorid <> ?", contactNo, excludeVendorId);
     }
 
-    // Creates an account with status "Ongoing Verification"; the password is saved as a hash
+    // Creates an account with status "Ongoing Verification", the password is saved as a hash
     public void register(Connection conn, String ownerName, String email, String password, String contactNo)
             throws SQLException {
         String sql = "INSERT INTO vendor (ownername, email, passwordhash, contactno, accountstatus, dateregistered) " +
@@ -94,7 +94,7 @@ public class VendorDAO {
         }
     }
 
-    // True if the vendor owns at least one stall; check this before delete
+    // True if the vendor owns at least one stall, check this before delete
     public boolean hasStalls(Connection conn, int vendorId) throws SQLException {
         try (PreparedStatement ps = conn.prepareStatement("SELECT 1 FROM stall WHERE vendorid = ? LIMIT 1")) {
             ps.setInt(1, vendorId);

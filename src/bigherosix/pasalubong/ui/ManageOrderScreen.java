@@ -24,7 +24,6 @@ import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
 import javax.swing.SpinnerNumberModel;
 
-// UI-07: Manage Order (customer): change items, payment method or pick-up time, or cancel
 public class ManageOrderScreen extends Screen {
 
     private final int customerId;
@@ -42,7 +41,6 @@ public class ManageOrderScreen extends Screen {
         this.orderId = orderId;
     }
 
-    @Override
     public void refresh() {
         removeAll();
         JButton backButton = UiUtil.secondaryButton("Back");
@@ -56,7 +54,6 @@ public class ManageOrderScreen extends Screen {
             }
             lines = orderDAO.findLines(conn(), orderId);
             Stall stall = stallDAO.findById(conn(), order.getStallId());
-            // Items and payment method are locked once the order is paid (BR-09)
             boolean itemsLocked = !order.isPaymentPending();
 
             JPanel top = new JPanel();
@@ -68,7 +65,6 @@ public class ManageOrderScreen extends Screen {
                     "Payment", new JLabel(order.getPaymentMethod() + ", " + order.getPaymentStatus())));
             add(top, BorderLayout.NORTH);
 
-            // One row per item; while the payment is Pending each row has + and - buttons and a Remove button
             JPanel itemsPanel = new JPanel(new GridBagLayout());
             UiUtil.addRow(itemsPanel, 0, UiUtil.columnHeader("Product"), UiUtil.columnHeader("Quantity"),
                     UiUtil.columnHeader("Unit Price"), UiUtil.columnHeader("Subtotal"));
@@ -78,8 +74,7 @@ public class ManageOrderScreen extends Screen {
                 JLabel quantity = new JLabel(String.valueOf(line.getQuantity()));
                 JLabel price = new JLabel(UiUtil.peso(line.getUnitPriceAtOrder()));
                 JLabel subtotal = new JLabel(UiUtil.peso(line.getSubtotal()));
-                if (itemsLocked) {
-                    UiUtil.addRow(itemsPanel, i + 1, name, quantity, price, subtotal);
+                if (itemsLocked) {UiUtil.addRow(itemsPanel, i + 1, name, quantity, price, subtotal);
                     continue;
                 }
                 JButton plusButton = new JButton("+");
@@ -87,8 +82,7 @@ public class ManageOrderScreen extends Screen {
                 JButton removeButton = UiUtil.dangerButton("Remove");
                 plusButton.addActionListener(e -> changeQuantity(line, 1));
                 minusButton.addActionListener(e -> changeQuantity(line, -1));
-                removeButton.addActionListener(e -> removeItem(line));
-                // The last item cannot be removed; the order is cancelled instead
+                removeButton.addActionListener(e -> removeItem(line)); // The last item cannot be removed; the order is cancelled instead
                 JLabel removeHint = UiUtil.hint(" ");
                 if (lines.size() < 2) {
                     removeButton.setEnabled(false);
@@ -165,7 +159,7 @@ public class ManageOrderScreen extends Screen {
         });
     }
 
-    // Only products from the order's stall are offered; an item already in the order is raised instead
+    // Only products from the order's stall are offered, an item already in the order is raised instead
     private void addItem() {
         run(() -> {
             List<Product> products = productDAO.findCatalog(conn(), null, null, order.getStallId(), null, null);

@@ -1,5 +1,10 @@
 package bigherosix.pasalubong.dao;
 
+/**
+ * @author Ahron John G. Sahagun
+ * Main Contributor for the re-coding of VendorDAO
+ */
+
 import bigherosix.pasalubong.config.DBConnection;
 import bigherosix.pasalubong.model.Vendor;
 

@@ -16,10 +16,9 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Data access methods for the product and category tables. */
+// Data access methods for the product and category tables.
 public class ProductDAO {
 
-    // [R] category
     public List<Category> findCategories() throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "SELECT categoryid, categoryname FROM category ORDER BY categoryname";
@@ -33,8 +32,6 @@ public class ProductDAO {
         return categories;
     }
 
-    // [R] vw_catalog: products a customer can order.
-    // categoryId 0 means all categories; the keyword is matched with LIKE.
     public List<Product> findCatalog(int categoryId, String keyword) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql;
@@ -69,7 +66,6 @@ public class ProductDAO {
         return products;
     }
 
-    // [R] product, stall, category, preorderdetail: all products of the vendor's stalls
     public List<Product> findByVendor(int vendorId) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "SELECT p.*, s.stallname, c.categoryname, "
@@ -101,8 +97,6 @@ public class ProductDAO {
         return products;
     }
 
-    // [R] product: true if the stall already sells another product with this name
-    // (use productId 0 for a new product)
     public boolean isNameUsed(String productName, int stallId, int productId) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "SELECT COUNT(*) FROM product WHERE productname = ? AND stallid = ? AND productid <> ?";
@@ -116,8 +110,7 @@ public class ProductDAO {
             }
         }
     }
-
-    // [R] preorderdetail, preorder: open orders that contain the product
+    
     public int countOpenOrdersWith(int productId) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "SELECT COUNT(*) FROM preorderdetail d "
@@ -132,8 +125,6 @@ public class ProductDAO {
         }
     }
 
-    // [C] product (INSERT ... SELECT, Module 8b): the row is only added if the stall
-    // belongs to the vendor and is open. Returns false if nothing was added.
     public boolean add(Product p, int vendorId) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "INSERT INTO product (productname, unitprice, isactive, stallid, categoryid) "
@@ -149,8 +140,6 @@ public class ProductDAO {
         }
     }
 
-    // [U] product: name, price and category of one of the vendor's products
-    // (old orders keep their unitpriceatorder). Returns false if nothing was updated.
     public boolean update(Product p, int vendorId) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "UPDATE product SET productname = ?, unitprice = ?, categoryid = ? "
@@ -165,7 +154,6 @@ public class ProductDAO {
         }
     }
 
-    // [U] product.isactive: activate (1) or deactivate (0) one of the vendor's products
     public boolean setActive(int productId, boolean active, int vendorId) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "UPDATE product SET isactive = ? "
@@ -178,8 +166,6 @@ public class ProductDAO {
         }
     }
 
-    // [D] product: one of the vendor's products. The foreign key from preorderdetail
-    // (ON DELETE RESTRICT) refuses the delete if the product was ever ordered.
     public boolean delete(int productId, int vendorId) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "DELETE FROM product "

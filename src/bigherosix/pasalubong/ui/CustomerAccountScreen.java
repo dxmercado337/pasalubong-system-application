@@ -19,7 +19,6 @@ import java.awt.GridLayout;
 import java.sql.SQLException;
 import java.util.List;
 
-/** UI-09: Customer Account (edit profile, change password, delete account). */
 public class CustomerAccountScreen extends JFrame {
 
     private final Customer customer;

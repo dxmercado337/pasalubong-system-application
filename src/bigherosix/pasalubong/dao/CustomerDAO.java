@@ -2,7 +2,7 @@ package bigherosix.pasalubong.dao;
 
 /**
  * @author Kim Jerald G. Mendoza
- * Main Contributor for the re-cording of CustomerDAO
+ * Main Contributor for the re-coding of CustomerDAO
  */
 
 import bigherosix.pasalubong.config.DBConnection;

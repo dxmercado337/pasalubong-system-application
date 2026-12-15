@@ -11,16 +11,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ProductDAO {
-    private static final String SELECT_CATALOG =
-            "SELECT productid, productname, unitprice, categoryid, categoryname, stallid, stallname FROM vw_catalog ";
+    private static final String SELECT_CATALOG = "SELECT productid, productname, unitprice, categoryid, categoryname, stallid, stallname FROM vw_catalog ";
 
     public List<Category> findCategories(Connection conn) throws SQLException {
         List<Category> categories = new ArrayList<>();
         String sql = "SELECT categoryid, categoryname FROM category ORDER BY categoryname";
         try (PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                categories.add(new Category(rs.getInt("categoryid"), rs.getString("categoryname")));
+            while (rs.next()) { categories.add(new Category(rs.getInt("categoryid"), rs.getString("categoryname")));
             }
         }
         return categories;
@@ -65,8 +63,7 @@ public class ProductDAO {
     }
 
     public Product findCatalogProduct(Connection conn, int productId) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement(SELECT_CATALOG + "WHERE productid = ?")) {
-            ps.setInt(1, productId);
+        try (PreparedStatement ps = conn.prepareStatement(SELECT_CATALOG + "WHERE productid = ?")) {ps.setInt(1, productId);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? readCatalogProduct(rs) : null;
             }

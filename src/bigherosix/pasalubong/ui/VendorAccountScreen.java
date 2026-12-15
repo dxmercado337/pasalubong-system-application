@@ -17,7 +17,6 @@ import java.awt.BorderLayout;
 import java.awt.GridLayout;
 import java.sql.SQLException;
 
-/** UI-14: Vendor Account (edit profile, change password, delete account or withdraw application). */
 public class VendorAccountScreen extends JFrame {
 
     private final Vendor vendor;

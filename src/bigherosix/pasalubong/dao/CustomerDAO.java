@@ -1,5 +1,10 @@
 package bigherosix.pasalubong.dao;
 
+/**
+ * @author Kim Jerald G. Mendoza
+ * Main Contributor for the re-cording of CustomerDAO
+ */
+
 import bigherosix.pasalubong.config.DBConnection;
 import bigherosix.pasalubong.model.Customer;
 

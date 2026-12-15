@@ -4,13 +4,12 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 
-// Database manager (Module 7-3): gives the whole application one Connection object.
-// The connection is opened the first time it is needed and then reused, so it is not
-// re-established for every query. The DAO classes get it through getConnection().
+/**
+ * Database manager (Module 7-3): gives one shared Connection to the whole program.
+ * The connection is opened the first time it is needed and then reused.
+ */
 public class DBConnection {
 
-    // Database created by BigHeroSixFin.sql on the local MySQL 8 server (WAMP, port 3306).
-    // The server uses the computer's clock (Philippine time), which NOW() in the procedures relies on.
     private static final String URL = "jdbc:mysql://localhost:3306/pasalubong";
     private static final String USER = "root";
     private static final String PASSWORD = "";
@@ -24,11 +23,14 @@ public class DBConnection {
         return connection;
     }
 
-    // Called once, when the application closes
-    public static void closeConnection() throws SQLException {
-        if (connection != null && !connection.isClosed()) {
-            connection.close();
+    public static void closeConnection() {
+        try {
+            if (connection != null) {
+                connection.close();
+                connection = null;
+            }
+        } catch (SQLException e) {
+            System.out.println("Could not close the connection: " + e.getMessage());
         }
-        connection = null;
     }
 }

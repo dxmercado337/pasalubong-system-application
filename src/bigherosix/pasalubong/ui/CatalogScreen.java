@@ -1,215 +1,207 @@
 package bigherosix.pasalubong.ui;
 
 import bigherosix.pasalubong.dao.ProductDAO;
-import bigherosix.pasalubong.dao.StallDAO;
 import bigherosix.pasalubong.model.CartItem;
 import bigherosix.pasalubong.model.Category;
+import bigherosix.pasalubong.model.Customer;
 import bigherosix.pasalubong.model.Product;
-import bigherosix.pasalubong.model.Stall;
-import bigherosix.pasalubong.util.Validator;
-import java.awt.BorderLayout;
-import java.awt.Font;
-import java.awt.GridLayout;
-import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.List;
+
 import javax.swing.BorderFactory;
-import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
-import javax.swing.JComponent;
+import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
+import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.SpinnerNumberModel;
+import javax.swing.table.DefaultTableModel;
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
+import java.awt.GridLayout;
+import java.math.BigDecimal;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 
-// UI-04: Browse Catalog & Cart (the cart opens from the Cart button)
-public class CatalogScreen extends Screen {
+/** UI-04: Browse Catalog and Cart. */
+public class CatalogScreen extends JFrame {
 
-    private static final String[] TOWNS = {UiUtil.ANY, "Baguio City", "La Trinidad"};
-
+    private final Customer customer;
     private final List<CartItem> cart;
+
     private final ProductDAO productDAO = new ProductDAO();
-    private final StallDAO stallDAO = new StallDAO();
+    private List<Product> products = new ArrayList<>();
 
-    private final JTextField searchField = new JTextField(15);
-    private final JComboBox<String> categoryBox = new JComboBox<>();
-    private final JComboBox<String> townBox = new JComboBox<>(TOWNS);
-    private final JComboBox<String> stallBox = new JComboBox<>();
-    private final JTextField maxPriceField = new JTextField(7);
-    // The product cards, three per row
-    private final JPanel cardsPanel = new JPanel(new GridLayout(0, 3, 10, 10));
-    private final JButton cartButton = new JButton();
+    private final JComboBox<Category> categoryBox = new JComboBox<>();
+    private final JTextField keywordField = new JTextField(15);
+    private final JSpinner quantitySpinner = new JSpinner(new SpinnerNumberModel(1, 1, 99, 1));
 
-    private List<Category> categories = new ArrayList<>();
-    private List<Stall> stalls = new ArrayList<>();
+    private final DefaultTableModel productModel =
+            UiHelper.newTableModel(new String[]{"Product", "Price", "Category", "Stall"});
+    private final JTable productTable = UiHelper.newTable(productModel);
 
-    public CatalogScreen(MainApp app, int customerId, List<CartItem> cart) {
-        super(app);
+    private final DefaultTableModel cartModel =
+            UiHelper.newTableModel(new String[]{"Product", "Price", "Qty", "Subtotal"});
+    private final JTable cartTable = UiHelper.newTable(cartModel);
+    private final JLabel cartLabel = new JLabel();
+
+    public CatalogScreen(Customer customer, List<CartItem> cart) {
+        this.customer = customer;
         this.cart = cart;
 
+        setTitle("PA-Salubong - Browse & Order");
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+
+        // search bar
+        categoryBox.addItem(new Category(0, "All categories"));
+        try {
+            for (Category c : productDAO.findCategories()) {
+                categoryBox.addItem(c);
+            }
+        } catch (SQLException e) {
+            UiHelper.showError(this, "Could not load categories: " + e.getMessage());
+        }
         JButton searchButton = new JButton("Search");
-        JButton clearButton = UiUtil.secondaryButton("Clear Filters");
-        JButton backButton = UiUtil.secondaryButton("Back");
         searchButton.addActionListener(e -> loadProducts());
-        searchField.addActionListener(e -> loadProducts());
-        clearButton.addActionListener(e -> clearFilters());
-        cartButton.addActionListener(e -> app.open(new CartScreen(app, customerId, cart)));
-        backButton.addActionListener(e -> app.back());
 
-        JPanel top = new JPanel();
-        top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
-        top.add(UiUtil.row(UiUtil.title("Browse Catalog"), cartButton));
-        top.add(UiUtil.row(new JLabel("Search"), searchField, new JLabel("Category"), categoryBox,
-                new JLabel("Town"), townBox));
-        top.add(UiUtil.row(new JLabel("Stall"), stallBox, new JLabel("Max price"), maxPriceField,
-                searchButton, clearButton));
-        add(top, BorderLayout.NORTH);
+        JPanel searchBar = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        searchBar.add(new JLabel("Category:"));
+        searchBar.add(categoryBox);
+        searchBar.add(new JLabel("Product name:"));
+        searchBar.add(keywordField);
+        searchBar.add(searchButton);
 
-        // The cards keep their height at the top of the list instead of stretching
-        JPanel listPanel = new JPanel(new BorderLayout());
-        listPanel.add(cardsPanel, BorderLayout.NORTH);
-        JScrollPane scroll = new JScrollPane(listPanel);
-        scroll.getVerticalScrollBar().setUnitIncrement(16);
-        add(scroll, BorderLayout.CENTER);
-        add(UiUtil.row(backButton), BorderLayout.SOUTH);
+        // product list
+        JButton addButton = new JButton("Add to Cart");
+        addButton.addActionListener(e -> addToCart());
+        JPanel productPanel = new JPanel(new BorderLayout());
+        productPanel.setBorder(BorderFactory.createTitledBorder("Products"));
+        productPanel.add(new JScrollPane(productTable), BorderLayout.CENTER);
+        JPanel addRow = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        addRow.add(new JLabel("Quantity:"));
+        addRow.add(quantitySpinner);
+        addRow.add(addButton);
+        productPanel.add(addRow, BorderLayout.SOUTH);
 
-        run(() -> {
-            categories = productDAO.findCategories(conn());
-            categoryBox.addItem(UiUtil.ANY);
-            for (Category c : categories) {
-                categoryBox.addItem(c.getCategoryName());
-            }
-            stalls = stallDAO.findCatalogStalls(conn());
-            stallBox.addItem(UiUtil.ANY);
-            for (Stall s : stalls) {
-                stallBox.addItem(s.getStallName());
-            }
+        // cart
+        JButton removeButton = new JButton("Remove Item");
+        JButton checkoutButton = new JButton("Checkout");
+        JButton backButton = new JButton("Back");
+        removeButton.addActionListener(e -> removeFromCart());
+        checkoutButton.addActionListener(e -> checkout());
+        backButton.addActionListener(e -> {
+            new CustomerHomeScreen(customer, cart).setVisible(true);
+            dispose();
         });
-    }
+        JPanel cartPanel = new JPanel(new BorderLayout());
+        cartPanel.setBorder(BorderFactory.createTitledBorder("My Cart"));
+        cartPanel.add(cartLabel, BorderLayout.NORTH);
+        cartPanel.add(new JScrollPane(cartTable), BorderLayout.CENTER);
+        cartPanel.add(UiHelper.newButtonRow(removeButton, checkoutButton, backButton), BorderLayout.SOUTH);
 
-    @Override
-    public void refresh() {
-        cartButton.setText("Cart (" + cart.size() + ")");
+        JPanel lists = new JPanel(new GridLayout(2, 1, 10, 10));
+        lists.add(productPanel);
+        lists.add(cartPanel);
+
+        JPanel content = new JPanel(new BorderLayout(10, 10));
+        content.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        content.add(searchBar, BorderLayout.NORTH);
+        content.add(lists, BorderLayout.CENTER);
+        setContentPane(content);
+
         loadProducts();
+        showCart();
+        setSize(800, 650);
+        setLocationRelativeTo(null);
     }
 
     private void loadProducts() {
-        BigDecimal maxPrice = null;
-        String priceText = maxPriceField.getText().trim();
-        if (!priceText.isEmpty()) {
-            try {
-                maxPrice = new BigDecimal(priceText);
-            } catch (NumberFormatException e) {
-                maxPrice = null;
-            }
-            if (maxPrice == null || !Validator.isValidPrice(maxPrice)) {
-                UiUtil.showWarning(this, "Enter a maximum price from 0.01 to 99,999,999.99, or leave it blank.");
-                return;
-            }
+        Category category = (Category) categoryBox.getSelectedItem();
+        try {
+            products = productDAO.findCatalog(category.getCategoryId(), keywordField.getText().trim());
+        } catch (SQLException e) {
+            UiHelper.showError(this, "Could not load products: " + e.getMessage());
+            return;
         }
-        // Index 0 of each list is "Any"
-        Integer categoryId = categoryBox.getSelectedIndex() > 0
-                ? categories.get(categoryBox.getSelectedIndex() - 1).getCategoryId() : null;
-        String town = townBox.getSelectedIndex() > 0 ? (String) townBox.getSelectedItem() : null;
-        Integer stallId = stallBox.getSelectedIndex() > 0
-                ? stalls.get(stallBox.getSelectedIndex() - 1).getStallId() : null;
-        String keyword = searchField.getText().trim().isEmpty() ? null : searchField.getText().trim();
-        BigDecimal price = maxPrice;
-
-        run(() -> {
-            List<Product> products = productDAO.findCatalog(conn(), categoryId, town, stallId, keyword, price);
-            cardsPanel.removeAll();
-            for (Product p : products) {
-                cardsPanel.add(productCard(p));
-            }
-            if (products.isEmpty()) {
-                cardsPanel.add(new JLabel("No products match your filters."));
-            }
-            cardsPanel.revalidate();
-            cardsPanel.repaint();
-        });
+        productModel.setRowCount(0);
+        for (Product p : products) {
+            productModel.addRow(new Object[]{p.getProductName(), UiHelper.money(p.getUnitPrice()),
+                    p.getCategoryName(), p.getStallName()});
+        }
     }
 
-    // One product card: name, price, stall, category, quantity and Add to Cart
-    private JPanel productCard(Product p) {
-        JLabel nameLabel = new JLabel(p.getProductName());
-        nameLabel.setFont(nameLabel.getFont().deriveFont(Font.BOLD, 14f));
-        JLabel priceLabel = new JLabel(UiUtil.peso(p.getUnitPrice()));
-        priceLabel.setFont(priceLabel.getFont().deriveFont(Font.BOLD, 14f));
-        // Selecting the stall name shows its address, opening hours and vendor contact
-        JButton stallLink = UiUtil.link(p.getStallName());
-        stallLink.addActionListener(e -> showStallDetails(p.getStallId()));
-        JSpinner quantitySpinner = new JSpinner(new SpinnerNumberModel(1, 1, UiUtil.MAX_QUANTITY, 1));
-        JButton addButton = new JButton("Add to Cart");
-        addButton.addActionListener(e -> addToCart(p, (Integer) quantitySpinner.getValue()));
-
-        JPanel card = new JPanel();
-        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
-        card.setBackground(UiUtil.ROW_ALT);
-        card.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(UiUtil.BORDER),
-                BorderFactory.createEmptyBorder(10, 10, 10, 10)));
-        card.add(cardRow(nameLabel));
-        card.add(cardRow(priceLabel));
-        card.add(cardRow(stallLink));
-        card.add(cardRow(UiUtil.hint(p.getCategoryName())));
-        card.add(cardRow(new JLabel("Qty"), quantitySpinner, addButton));
-        return card;
+    private void showCart() {
+        cartModel.setRowCount(0);
+        BigDecimal total = BigDecimal.ZERO;
+        for (CartItem item : cart) {
+            cartModel.addRow(new Object[]{item.getProduct().getProductName(),
+                    UiHelper.money(item.getProduct().getUnitPrice()), item.getQuantity(),
+                    UiHelper.money(item.getSubtotal())});
+            total = total.add(item.getSubtotal());
+        }
+        if (cart.isEmpty()) {
+            cartLabel.setText("Your cart is empty.");
+        } else {
+            cartLabel.setText("Pick-up stall: " + cart.get(0).getProduct().getStallName()
+                    + "    Total: " + UiHelper.money(total));
+        }
     }
 
-    private JPanel cardRow(JComponent... components) {
-        JPanel row = UiUtil.row(components);
-        row.setOpaque(false);
-        return row;
-    }
+    private void addToCart() {
+        int row = productTable.getSelectedRow();
+        if (row == -1) {
+            UiHelper.showError(this, "Please select a product first.");
+            return;
+        }
+        Product product = products.get(row);
+        int quantity = (Integer) quantitySpinner.getValue();
 
-    private void clearFilters() {
-        searchField.setText("");
-        categoryBox.setSelectedIndex(0);
-        townBox.setSelectedIndex(0);
-        stallBox.setSelectedIndex(0);
-        maxPriceField.setText("");
-        loadProducts();
-    }
-
-    private void addToCart(Product product, int quantity) {
-        // One order is picked up at one stall, so the cart holds one stall only (BR-06)
+        // the cart holds products from one stall only
         if (!cart.isEmpty() && cart.get(0).getProduct().getStallId() != product.getStallId()) {
-            String cartStall = cart.get(0).getProduct().getStallName();
-            if (!UiUtil.confirm(this, "Your cart has items from " + cartStall + ". Clear it and start a new cart?")) {
+            String question = "Your cart has items from " + cart.get(0).getProduct().getStallName()
+                    + ". Clear it and start a new cart?";
+            if (!UiHelper.confirm(this, question)) {
                 return;
             }
             cart.clear();
         }
 
-        CartItem existing = null;
+        // if the product is already in the cart, raise its quantity
         for (CartItem item : cart) {
             if (item.getProduct().getProductId() == product.getProductId()) {
-                existing = item;
+                int newQuantity = item.getQuantity() + quantity;
+                if (newQuantity > 99) {
+                    UiHelper.showError(this, "The most you can order of one product is 99.");
+                    return;
+                }
+                item.setQuantity(newQuantity);
+                showCart();
+                return;
             }
         }
-        if (existing == null) {
-            cart.add(new CartItem(product, quantity));
-        } else if (existing.getQuantity() + quantity > UiUtil.MAX_QUANTITY) {
-            UiUtil.showWarning(this, "You can order at most " + UiUtil.MAX_QUANTITY + " of one item.");
-            return;
-        } else {
-            existing.setQuantity(existing.getQuantity() + quantity);
-        }
-        cartButton.setText("Cart (" + cart.size() + ")");
-        UiUtil.showMessage(this, "Added " + quantity + " x " + product.getProductName() + " to your cart.");
+        cart.add(new CartItem(product, quantity));
+        showCart();
     }
 
-    private void showStallDetails(int stallId) {
-        run(() -> {
-            Stall stall = stallDAO.findById(conn(), stallId);
-            UiUtil.showMessage(this, stall.getStallName()
-                    + "\nAddress: " + stall.getStallAddress()
-                    + "\nHours: " + UiUtil.format(stall.getOpenTime()) + " - " + UiUtil.format(stall.getCloseTime())
-                    + "\nVendor: " + stall.getOwnerName() + ", " + stall.getVendorContact());
-        });
+    private void removeFromCart() {
+        int row = cartTable.getSelectedRow();
+        if (row == -1) {
+            UiHelper.showError(this, "Please select an item in the cart first.");
+            return;
+        }
+        cart.remove(row);
+        showCart();
+    }
+
+    private void checkout() {
+        if (cart.isEmpty()) {
+            UiHelper.showError(this, "Your cart is empty.");
+            return;
+        }
+        new CheckoutScreen(customer, cart).setVisible(true);
+        dispose();
     }
 }

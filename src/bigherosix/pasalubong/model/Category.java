@@ -1,7 +1,8 @@
 package bigherosix.pasalubong.model;
 
-// Model / data transfer object for one row of the category table
+/** One row of the category table. */
 public class Category {
+
     private int categoryId;
     private String categoryName;
 
@@ -13,12 +14,23 @@ public class Category {
         this.categoryName = categoryName;
     }
 
-    public int getCategoryId() { return categoryId; }
-    public void setCategoryId(int categoryId) { this.categoryId = categoryId; }
-    public String getCategoryName() { return categoryName; }
-    public void setCategoryName(String categoryName) { this.categoryName = categoryName; }
+    public int getCategoryId() {
+        return categoryId;
+    }
 
-    // Shown in the category drop-down lists
+    public void setCategoryId(int categoryId) {
+        this.categoryId = categoryId;
+    }
+
+    public String getCategoryName() {
+        return categoryName;
+    }
+
+    public void setCategoryName(String categoryName) {
+        this.categoryName = categoryName;
+    }
+
+    // a JComboBox shows this text
     @Override
     public String toString() {
         return categoryName;

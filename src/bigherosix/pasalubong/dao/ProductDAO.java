@@ -10,9 +10,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-// product and category tables, and the vw_catalog view (UI-04, UI-05, UI-07, UI-12)
 public class ProductDAO {
-
     private static final String SELECT_CATALOG =
             "SELECT productid, productname, unitprice, categoryid, categoryname, stallid, stallname FROM vw_catalog ";
 
@@ -28,7 +26,6 @@ public class ProductDAO {
         return categories;
     }
 
-    // Orderable products only (vw_catalog); every filter that is null is skipped
     public List<Product> findCatalog(Connection conn, Integer categoryId, String town, Integer stallId,
                                      String keyword, BigDecimal maxPrice) throws SQLException {
         StringBuilder sql = new StringBuilder(SELECT_CATALOG + "WHERE 1 = 1");
@@ -70,7 +67,6 @@ public class ProductDAO {
         return products;
     }
 
-    // Re-reads one product from vw_catalog; null if it can no longer be ordered
     public Product findCatalogProduct(Connection conn, int productId) throws SQLException {
         try (PreparedStatement ps = conn.prepareStatement(SELECT_CATALOG + "WHERE productid = ?")) {
             ps.setInt(1, productId);
@@ -80,7 +76,6 @@ public class ProductDAO {
         }
     }
 
-    // A vendor's products (UI-12); stallId and active are optional filters
     public List<Product> findByVendor(Connection conn, int vendorId, Integer stallId, Boolean active)
             throws SQLException {
         StringBuilder sql = new StringBuilder(
@@ -125,7 +120,6 @@ public class ProductDAO {
         return products;
     }
 
-    // excludeProductId = 0 for a new product, or the product being edited
     public boolean isNameTaken(Connection conn, int stallId, String productName, int excludeProductId)
             throws SQLException {
         String sql = "SELECT 1 FROM product WHERE stallid = ? AND productname = ? AND productid <> ?";
@@ -150,8 +144,7 @@ public class ProductDAO {
             ps.executeUpdate();
         }
     }
-
-    // A price change only affects new orders: existing line items keep unitpriceatorder
+    
     public void update(Connection conn, int productId, int vendorId, String name, BigDecimal price, int categoryId)
             throws SQLException {
         String sql = "UPDATE product p JOIN stall s ON s.stallid = p.stallid " +
@@ -199,7 +192,6 @@ public class ProductDAO {
         }
     }
 
-    // Only for a product that was never ordered; the foreign key (RESTRICT) also blocks it otherwise
     public void delete(Connection conn, int productId, int vendorId) throws SQLException {
         String sql = "DELETE p FROM product p JOIN stall s ON s.stallid = p.stallid " +
                 "WHERE p.productid = ? AND s.vendorid = ?";

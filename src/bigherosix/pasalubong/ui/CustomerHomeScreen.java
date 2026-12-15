@@ -15,7 +15,6 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-/** UI-03: Customer Home. */
 public class CustomerHomeScreen extends JFrame {
 
     private final Customer customer;

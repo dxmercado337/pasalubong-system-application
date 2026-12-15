@@ -10,8 +10,6 @@ import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-
-// UI-06: Order Details (customer)
 public class OrderDetailScreen extends Screen {
 
     private final int customerId;
@@ -25,7 +23,6 @@ public class OrderDetailScreen extends Screen {
         this.orderId = orderId;
     }
 
-    @Override
     public void refresh() {
         removeAll();
         JButton backButton = UiUtil.secondaryButton("Back");
@@ -67,7 +64,7 @@ public class OrderDetailScreen extends Screen {
             add(top, BorderLayout.NORTH);
             add(new JScrollPane(UiUtil.linesTable(orderDAO.findLines(conn(), orderId))), BorderLayout.CENTER);
 
-            // Only the actions allowed for this order's state are shown
+            // Only the actions allowed for this orders state are shown
             JPanel buttons = UiUtil.row();
             if ("In Progress".equals(o.getOrderStatus())) {
                 JButton manageButton = new JButton("Manage Order");

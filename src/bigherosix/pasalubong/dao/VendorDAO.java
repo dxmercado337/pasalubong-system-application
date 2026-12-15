@@ -14,7 +14,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 
-/** Data access methods for the vendor table. */
 public class VendorDAO {
 
     // Checks the email and password against the vendor table.

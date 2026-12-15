@@ -1,5 +1,10 @@
 package bigherosix.pasalubong.dao;
 
+/**
+ * @author Kaile Chemf S. Corpuz
+ * Main Contributor for re-coding the ProductDAO
+ */
+
 import bigherosix.pasalubong.config.DBConnection;
 import bigherosix.pasalubong.model.Category;
 import bigherosix.pasalubong.model.Product;

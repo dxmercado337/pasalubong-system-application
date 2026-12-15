@@ -1,5 +1,10 @@
 package bigherosix.pasalubong.dao;
 
+/**
+ * @author Mharc Khevin B. Nones
+ * Main Contributor for re-coding the StallDAO
+ */
+
 import bigherosix.pasalubong.config.DBConnection;
 import bigherosix.pasalubong.model.Stall;
 

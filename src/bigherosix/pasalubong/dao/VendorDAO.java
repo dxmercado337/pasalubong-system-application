@@ -8,6 +8,8 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 
+// Handles all database work for the vendor table (log in, register, update, delete, and checks).
+//Every method receives an open Connection and runs one SQL query.
 public class VendorDAO {
 
     // Shared start of every SELECT; passwordhash is left out so the hash is never loaded.

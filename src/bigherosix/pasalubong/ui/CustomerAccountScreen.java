@@ -11,7 +11,6 @@ import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 
-// UI-09: Customer Account
 public class CustomerAccountScreen extends Screen {
 
     private final int customerId;
@@ -57,7 +56,6 @@ public class CustomerAccountScreen extends Screen {
         add(UiUtil.row(deleteButton, backButton), BorderLayout.SOUTH);
     }
 
-    @Override
     public void refresh() {
         run(() -> {
             Customer customer = customerDAO.findById(conn(), customerId);

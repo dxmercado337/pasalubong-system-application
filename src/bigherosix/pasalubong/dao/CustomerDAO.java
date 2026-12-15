@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
 public class CustomerDAO {
 
     /**
-     * R: This method finds the customer whose email AND password hash both match what was typed in the boxes
+     * This method reads and finds the customer whose email AND password hash both match what was typed in the boxes
      */
     public Customer logIn(String email, String password) throws SQLException {
         Connection conn = DBConnection.getConnection();
@@ -32,7 +32,7 @@ public class CustomerDAO {
     }
 
     /**
-     * R: This method loads one customer by their ID.
+     * This method reads ands loads one customer by their ID.
      * This is also where we load the customers information and details.
      */
     public Customer findById(int customerId) throws SQLException {
@@ -50,7 +50,7 @@ public class CustomerDAO {
     }
 
     /**
-     * R: This method checks if the email or contact number is already used by a different customer.
+     * This method reads and checks if the email or contact number is already used by a different customer.
      * The customer's own ID is skipped so they can keep their own details when updating.
      */
     public boolean isEmailOrContactUsed(String email, String contactNo, int customerId) throws SQLException {
@@ -69,7 +69,7 @@ public class CustomerDAO {
     }
 
     /**
-     * C: This method creates a new customer row.
+     * This method creates a new customer row.
      * The date registered is set to the current date and time.
      */
     public void register(Customer c) throws SQLException {
@@ -86,7 +86,7 @@ public class CustomerDAO {
     }
 
     /**
-     * U: This method updates the customer's name, email and contact number.
+     * This method updates the customer's name, email and contact number.
      */
     public void updateProfile(Customer c) throws SQLException {
         Connection conn = DBConnection.getConnection();
@@ -101,7 +101,7 @@ public class CustomerDAO {
     }
 
     /**
-     * U: This method changes the customer's password to the new one.
+     * This method changes the customer's password to the new one.
      */
     public void changePassword(int customerId, String newPassword) throws SQLException {
         Connection conn = DBConnection.getConnection();
@@ -114,7 +114,7 @@ public class CustomerDAO {
     }
 
     /**
-     * R: This method counts how many pre-orders the customer has.
+     * This method reads and  counts how many pre-orders the customer has.
      */
     public int countOrders(int customerId) throws SQLException {
         Connection conn = DBConnection.getConnection();
@@ -129,7 +129,7 @@ public class CustomerDAO {
     }
 
     /**
-     * D: This method deletes the customer's account.
+     * This method deletes the customer's account.
      * This is only called when the customer has no orders.
      */
     public void delete(int customerId) throws SQLException {

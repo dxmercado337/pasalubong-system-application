@@ -21,7 +21,6 @@ import javax.swing.JRadioButton;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 
-// UI-01: Main Portal & Login
 public class LoginScreen extends Screen {
 
     private final CustomerDAO customerDAO = new CustomerDAO();
@@ -32,8 +31,6 @@ public class LoginScreen extends Screen {
     private final JTextField emailField = new JTextField(28);
     private final JPasswordField passwordField = new JPasswordField(28);
     private final JButton logInButton = new JButton("Log In");
-
-    // message: shown above the form, e.g. "Account created, please log in." (or null)
     public LoginScreen(MainApp app, String message) {
         super(app);
         ButtonGroup roles = new ButtonGroup();
@@ -44,8 +41,7 @@ public class LoginScreen extends Screen {
         logInButton.setEnabled(false);
         logInButton.addActionListener(e -> logIn());
         passwordField.addActionListener(e -> logIn());   // Enter in the password field
-        registerButton.addActionListener(e -> app.open(new RegisterScreen(app)));
-        // Log In stays disabled until both fields are filled
+        registerButton.addActionListener(e -> app.open(new RegisterScreen(app)));  // Log In stays disabled until both fields are filled
         UiUtil.whenTyped(() -> logInButton.setEnabled(!emailField.getText().trim().isEmpty()
                 && passwordField.getPassword().length > 0), emailField, passwordField);
 
@@ -117,7 +113,6 @@ public class LoginScreen extends Screen {
         column.add(item, c);
     }
 
-    @Override
     public void refresh() {
         passwordField.setText("");
     }

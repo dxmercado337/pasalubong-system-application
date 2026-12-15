@@ -13,9 +13,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 
-// UI-08: Pay for Order (simulated online payment)
 public class PayScreen extends Screen {
-
     private final int customerId;
     private final int orderId;
     private final OrderDAO orderDAO = new OrderDAO();
@@ -26,7 +24,6 @@ public class PayScreen extends Screen {
         this.orderId = orderId;
     }
 
-    @Override
     public void refresh() {
         removeAll();
         JButton backButton = UiUtil.secondaryButton("Back");
@@ -59,8 +56,7 @@ public class PayScreen extends Screen {
 
     private void pay(String method) {
         try {
-            // sp_pay_order refuses if the order is not open, already paid, cash, or past pick-up
-            orderDAO.payOrder(conn(), orderId, customerId, makeReferenceNo(method));
+            orderDAO.payOrder(conn(), orderId, customerId, makeReferenceNo(method));  // sp_pay_order refuses if the order is not open, already paid, cash, or past pick-up
             OrderSummary paid = orderDAO.findCustomerOrder(conn(), orderId, customerId);
             UiUtil.showMessage(this, "Payment received. Receipt:"
                     + "\nOrder #: " + orderId
@@ -74,7 +70,7 @@ public class PayScreen extends Screen {
         }
     }
 
-    // QR-YYMMDD-###### for QRPH, CC-YYMMDD-#### for cards
+    // Dates for card
     private String makeReferenceNo(String method) {
         String date = LocalDate.now().format(DateTimeFormatter.ofPattern("yyMMdd"));
         Random random = new Random();

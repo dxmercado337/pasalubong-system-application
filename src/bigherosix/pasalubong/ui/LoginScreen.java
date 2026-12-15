@@ -20,7 +20,6 @@ import java.awt.BorderLayout;
 import java.awt.Image;
 import java.sql.SQLException;
 
-/** UI-01: Main Portal and Login. */
 public class LoginScreen extends JFrame {
 
     private final JComboBox<String> roleBox = new JComboBox<>(new String[]{"Customer", "Vendor"});

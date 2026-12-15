@@ -32,7 +32,8 @@ public class CustomerDAO {
     }
 
     /**
-     * R: This method loads one customer by their ID. This is also where we load the customers information and details.
+     * R: This method loads one customer by their ID.
+     * This is also where we load the customers information and details.
      */
     public Customer findById(int customerId) throws SQLException {
         Connection conn = DBConnection.getConnection();
@@ -49,7 +50,8 @@ public class CustomerDAO {
     }
 
     /**
-     * R: This method checks if the email or contact number is already used by a different customer. The customer's own ID is skipped so they can keep their own details when updating.
+     * R: This method checks if the email or contact number is already used by a different customer.
+     * The customer's own ID is skipped so they can keep their own details when updating.
      */
     public boolean isEmailOrContactUsed(String email, String contactNo, int customerId) throws SQLException {
         Connection conn = DBConnection.getConnection();
@@ -67,7 +69,8 @@ public class CustomerDAO {
     }
 
     /**
-     * C: This method creates a new customer row. The date registered is set to the current date and time.
+     * C: This method creates a new customer row.
+     * The date registered is set to the current date and time.
      */
     public void register(Customer c) throws SQLException {
         Connection conn = DBConnection.getConnection();
@@ -126,7 +129,8 @@ public class CustomerDAO {
     }
 
     /**
-     * D: This method deletes the customer's account. This is only called when the customer has no orders.
+     * D: This method deletes the customer's account.
+     * This is only called when the customer has no orders.
      */
     public void delete(int customerId) throws SQLException {
         Connection conn = DBConnection.getConnection();

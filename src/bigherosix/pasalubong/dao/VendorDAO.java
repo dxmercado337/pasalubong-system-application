@@ -49,7 +49,7 @@ public class VendorDAO {
         return null;
     }
 
-    // Returns true if ANOTHER vendor already uses this email or contact number.
+    // Returns true if another vendor already uses this email or contact number.
     // Pass vendorId 0 when registering, or the vendor's own ID when editing a profile.
     public boolean isEmailOrContactUsed(String email, String contactNo, int vendorId) throws SQLException {
         Connection conn = DBConnection.getConnection();

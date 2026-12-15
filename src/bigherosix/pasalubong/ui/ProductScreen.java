@@ -22,7 +22,6 @@ import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.table.DefaultTableModel;
 
-// UI-12: Product Management
 public class ProductScreen extends Screen {
 
     private final int vendorId;
@@ -42,7 +41,7 @@ public class ProductScreen extends Screen {
     private List<Category> categories = new ArrayList<>();
     private List<Product> products = new ArrayList<>();
 
-    // stallFilter is set when opened from a stall (UI-11), or null from the Vendor Home
+    // stallFilter is set when opened from a stall, or null from the Vendor Home
     public ProductScreen(MainApp app, int vendorId, Integer stallFilter) {
         super(app);
         this.vendorId = vendorId;
@@ -80,7 +79,6 @@ public class ProductScreen extends Screen {
         add(UiUtil.row(addButton, editButton, activeButton, deleteButton, backButton, deleteHint), BorderLayout.SOUTH);
     }
 
-    @Override
     public void refresh() {
         // Index 0 of each filter is "Any"
         Integer stallId = stallBox.getSelectedIndex() > 0 ? stalls.get(stallBox.getSelectedIndex() - 1).getStallId() : null;
@@ -119,8 +117,7 @@ public class ProductScreen extends Screen {
         activeButton.setText(product != null && !product.isActive() ? "Activate" : "Deactivate");
         deleteButton.setEnabled(false);
         deleteHint.setText(" ");
-        if (product != null) {
-            // A product can be deleted only if it was never ordered
+        if (product != null) { // A product can be deleted only if it was never ordered
             run(() -> {
                 boolean canDelete = !productDAO.wasOrdered(conn(), product.getProductId());
                 deleteButton.setEnabled(canDelete);

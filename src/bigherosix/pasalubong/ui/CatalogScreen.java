@@ -86,9 +86,9 @@ public class CatalogScreen extends JFrame {
         productPanel.add(addRow, BorderLayout.SOUTH);
 
         // cart
-        JButton removeButton = new JButton("Remove Item");
+        JButton removeButton = UiHelper.newDangerButton("Remove Item");
         JButton checkoutButton = new JButton("Checkout");
-        JButton backButton = new JButton("Back");
+        JButton backButton = UiHelper.newSecondaryButton("Back");
         removeButton.addActionListener(e -> removeFromCart());
         checkoutButton.addActionListener(e -> checkout());
         backButton.addActionListener(e -> {
@@ -109,11 +109,11 @@ public class CatalogScreen extends JFrame {
         content.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
         content.add(searchBar, BorderLayout.NORTH);
         content.add(lists, BorderLayout.CENTER);
-        setContentPane(content);
+        UiHelper.setPage(this, content);
 
         loadProducts();
         showCart();
-        setSize(800, 650);
+        setSize(860, 760);
         setLocationRelativeTo(null);
     }
 

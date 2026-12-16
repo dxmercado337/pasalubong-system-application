@@ -17,6 +17,7 @@ import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 import java.awt.BorderLayout;
+import java.awt.Font;
 import java.awt.Image;
 import java.sql.SQLException;
 
@@ -35,6 +36,8 @@ public class LoginScreen extends JFrame {
 
         // logo and app name
         JLabel title = new JLabel("PA-Salubong: Online Pasalubong Pre-Order", JLabel.CENTER);
+        title.setFont(title.getFont().deriveFont(Font.BOLD, 18f));
+        title.setForeground(UiHelper.TEAL);
         ImageIcon logo = new ImageIcon("assets/pasalubongLogo.png");
         if (logo.getIconWidth() > 0) {
             title.setIcon(new ImageIcon(logo.getImage().getScaledInstance(120, 120, Image.SCALE_SMOOTH)));
@@ -48,7 +51,7 @@ public class LoginScreen extends JFrame {
 
         JButton logInButton = new JButton("Log In");
         JButton registerButton = new JButton("Create an Account");
-        JButton exitButton = new JButton("Exit");
+        JButton exitButton = UiHelper.newSecondaryButton("Exit");
         logInButton.addActionListener(e -> logIn());
         registerButton.addActionListener(e -> {
             new RegisterScreen().setVisible(true);
@@ -64,7 +67,7 @@ public class LoginScreen extends JFrame {
         content.add(title, BorderLayout.NORTH);
         content.add(form, BorderLayout.CENTER);
         content.add(UiHelper.newButtonRow(logInButton, registerButton, exitButton), BorderLayout.SOUTH);
-        setContentPane(content);
+        UiHelper.setPage(this, content);
 
         getRootPane().setDefaultButton(logInButton);
         pack();

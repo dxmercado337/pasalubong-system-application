@@ -52,8 +52,8 @@ public class StallScreen extends JFrame {
         JButton addButton = new JButton("Add Stall");
         JButton updateButton = new JButton("Save Changes");
         JButton closeButton = new JButton("Close / Reopen");
-        JButton deleteButton = new JButton("Delete");
-        JButton backButton = new JButton("Back");
+        JButton deleteButton = UiHelper.newDangerButton("Delete");
+        JButton backButton = UiHelper.newSecondaryButton("Back");
         addButton.addActionListener(e -> addStall());
         updateButton.addActionListener(e -> updateStall());
         closeButton.addActionListener(e -> closeOrReopen());
@@ -72,10 +72,10 @@ public class StallScreen extends JFrame {
         content.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
         content.add(new JScrollPane(table), BorderLayout.CENTER);
         content.add(bottom, BorderLayout.SOUTH);
-        setContentPane(content);
+        UiHelper.setPage(this, content);
 
         loadStalls();
-        setSize(900, 550);
+        setSize(960, 670);
         setLocationRelativeTo(null);
     }
 

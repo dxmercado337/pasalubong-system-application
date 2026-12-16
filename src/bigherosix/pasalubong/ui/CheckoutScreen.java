@@ -82,7 +82,7 @@ public class CheckoutScreen extends JFrame {
                 new JComponent[]{dateField, timeField, methodBox});
 
         JButton placeButton = new JButton("Place Order");
-        JButton backButton = new JButton("Back to Cart");
+        JButton backButton = UiHelper.newSecondaryButton("Back to Cart");
         placeButton.addActionListener(e -> placeOrder());
         backButton.addActionListener(e -> {
             new CatalogScreen(customer, cart).setVisible(true);
@@ -98,9 +98,9 @@ public class CheckoutScreen extends JFrame {
         content.add(stallPanel, BorderLayout.NORTH);
         content.add(summaryPanel, BorderLayout.CENTER);
         content.add(bottom, BorderLayout.SOUTH);
-        setContentPane(content);
+        UiHelper.setPage(this, content);
 
-        setSize(600, 560);
+        setSize(660, 680);
         setLocationRelativeTo(null);
     }
 

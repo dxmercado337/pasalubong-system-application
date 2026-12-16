@@ -31,8 +31,8 @@ public class CustomerHomeScreen extends JFrame {
         setTitle("PA-Salubong - Customer Home");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
-        JLabel greeting = new JLabel("Welcome, " + customer.getFullName() + "!", JLabel.CENTER);
-        JLabel reminder = new JLabel(" ", JLabel.CENTER);
+        JLabel greeting = UiHelper.newTitle("Welcome, " + customer.getFullName() + "!");
+        JLabel reminder = UiHelper.newHint(" ");
         try {
             int unpaid = new OrderDAO().countNeedingPayment(customer.getCustomerId());
             if (unpaid > 0) {
@@ -45,7 +45,7 @@ public class CustomerHomeScreen extends JFrame {
         JButton browseButton = new JButton("Browse & Order");
         JButton ordersButton = new JButton("My Orders");
         JButton accountButton = new JButton("Account");
-        JButton logOutButton = new JButton("Log Out");
+        JButton logOutButton = UiHelper.newSecondaryButton("Log Out");
 
         browseButton.addActionListener(e -> {
             new CatalogScreen(customer, cart).setVisible(true);
@@ -75,9 +75,9 @@ public class CustomerHomeScreen extends JFrame {
         content.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
         content.add(top, BorderLayout.NORTH);
         content.add(buttons, BorderLayout.CENTER);
-        setContentPane(content);
+        UiHelper.setPage(this, content);
 
-        setSize(420, 300);
+        setSize(520, 440);
         setLocationRelativeTo(null);
     }
 

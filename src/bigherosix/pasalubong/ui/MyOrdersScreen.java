@@ -38,8 +38,8 @@ public class MyOrdersScreen extends JFrame {
 
         JButton viewButton = new JButton("View Items");
         JButton payButton = new JButton("Pay Now");
-        JButton cancelButton = new JButton("Cancel Order");
-        JButton backButton = new JButton("Back");
+        JButton cancelButton = UiHelper.newDangerButton("Cancel Order");
+        JButton backButton = UiHelper.newSecondaryButton("Back");
         viewButton.addActionListener(e -> viewItems());
         payButton.addActionListener(e -> pay());
         cancelButton.addActionListener(e -> cancel());
@@ -52,10 +52,10 @@ public class MyOrdersScreen extends JFrame {
         content.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
         content.add(new JScrollPane(table), BorderLayout.CENTER);
         content.add(UiHelper.newButtonRow(viewButton, payButton, cancelButton, backButton), BorderLayout.SOUTH);
-        setContentPane(content);
+        UiHelper.setPage(this, content);
 
         loadOrders();
-        setSize(900, 450);
+        setSize(960, 570);
         setLocationRelativeTo(null);
     }
 

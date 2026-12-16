@@ -68,8 +68,8 @@ public class ProductScreen extends JFrame {
         JButton addButton = new JButton("Add Product");
         JButton updateButton = new JButton("Save Changes");
         JButton activeButton = new JButton("Activate / Deactivate");
-        JButton deleteButton = new JButton("Delete");
-        JButton backButton = new JButton("Back");
+        JButton deleteButton = UiHelper.newDangerButton("Delete");
+        JButton backButton = UiHelper.newSecondaryButton("Back");
         addButton.addActionListener(e -> addProduct());
         updateButton.addActionListener(e -> updateProduct());
         activeButton.addActionListener(e -> toggleActive());
@@ -88,10 +88,10 @@ public class ProductScreen extends JFrame {
         content.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
         content.add(new JScrollPane(table), BorderLayout.CENTER);
         content.add(bottom, BorderLayout.SOUTH);
-        setContentPane(content);
+        UiHelper.setPage(this, content);
 
         loadProducts();
-        setSize(850, 550);
+        setSize(920, 670);
         setLocationRelativeTo(null);
     }
 

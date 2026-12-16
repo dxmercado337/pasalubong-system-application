@@ -23,14 +23,14 @@ public class VendorHomeScreen extends JFrame {
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
         JPanel top = new JPanel(new GridLayout(3, 1));
-        top.add(new JLabel("Welcome, " + vendor.getOwnerName() + "!", JLabel.CENTER));
-        top.add(new JLabel("Account status: " + vendor.getAccountStatus(), JLabel.CENTER));
+        top.add(UiHelper.newTitle("Welcome, " + vendor.getOwnerName() + "!"));
+        top.add(UiHelper.newHint("Account status: " + vendor.getAccountStatus()));
 
         JButton stallsButton = new JButton("My Stalls");
         JButton productsButton = new JButton("My Products");
         JButton ordersButton = new JButton("Orders");
         JButton accountButton = new JButton("Account");
-        JButton logOutButton = new JButton("Log Out");
+        JButton logOutButton = UiHelper.newSecondaryButton("Log Out");
 
         stallsButton.addActionListener(e -> open(new StallScreen(vendor)));
         productsButton.addActionListener(e -> open(new ProductScreen(vendor)));
@@ -63,9 +63,9 @@ public class VendorHomeScreen extends JFrame {
         content.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
         content.add(top, BorderLayout.NORTH);
         content.add(buttons, BorderLayout.CENTER);
-        setContentPane(content);
+        UiHelper.setPage(this, content);
 
-        setSize(420, 360);
+        setSize(520, 500);
         setLocationRelativeTo(null);
     }
 

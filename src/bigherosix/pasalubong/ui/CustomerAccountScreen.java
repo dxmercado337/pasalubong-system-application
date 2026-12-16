@@ -68,8 +68,8 @@ public class CustomerAccountScreen extends JFrame {
         sections.add(profile);
         sections.add(password);
 
-        JButton deleteButton = new JButton("Delete Account");
-        JButton backButton = new JButton("Back");
+        JButton deleteButton = UiHelper.newDangerButton("Delete Account");
+        JButton backButton = UiHelper.newSecondaryButton("Back");
         deleteButton.addActionListener(e -> deleteAccount());
         backButton.addActionListener(e -> {
             new CustomerHomeScreen(customer, cart).setVisible(true);
@@ -80,9 +80,9 @@ public class CustomerAccountScreen extends JFrame {
         content.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
         content.add(sections, BorderLayout.CENTER);
         content.add(UiHelper.newButtonRow(deleteButton, backButton), BorderLayout.SOUTH);
-        setContentPane(content);
+        UiHelper.setPage(this, content);
 
-        setSize(480, 520);
+        setSize(560, 640);
         setLocationRelativeTo(null);
     }
 

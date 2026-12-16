@@ -40,16 +40,16 @@ public class RegisterScreen extends JFrame {
                 new JComponent[]{roleBox, nameField, emailField, contactField, passwordField, confirmField});
 
         JButton registerButton = new JButton("Register");
-        JButton backButton = new JButton("Back");
+        JButton backButton = UiHelper.newSecondaryButton("Back");
         registerButton.addActionListener(e -> register());
         backButton.addActionListener(e -> goBack());
 
         JPanel content = new JPanel(new BorderLayout(10, 10));
         content.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
-        content.add(new JLabel("Create an Account", JLabel.CENTER), BorderLayout.NORTH);
+        content.add(UiHelper.newTitle("Create an Account"), BorderLayout.NORTH);
         content.add(form, BorderLayout.CENTER);
         content.add(UiHelper.newButtonRow(registerButton, backButton), BorderLayout.SOUTH);
-        setContentPane(content);
+        UiHelper.setPage(this, content);
 
         pack();
         setLocationRelativeTo(null);

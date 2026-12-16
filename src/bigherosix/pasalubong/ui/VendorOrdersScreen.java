@@ -44,8 +44,8 @@ public class VendorOrdersScreen extends JFrame {
         JButton viewButton = new JButton("View Items");
         JButton readyButton = new JButton("Mark Ready");
         JButton completeButton = new JButton("Complete Pick-up");
-        JButton cancelButton = new JButton("Cancel Order");
-        JButton backButton = new JButton("Back");
+        JButton cancelButton = UiHelper.newDangerButton("Cancel Order");
+        JButton backButton = UiHelper.newSecondaryButton("Back");
         viewButton.addActionListener(e -> viewItems());
         readyButton.addActionListener(e -> markReady());
         completeButton.addActionListener(e -> completePickup());
@@ -61,10 +61,10 @@ public class VendorOrdersScreen extends JFrame {
         content.add(new JScrollPane(table), BorderLayout.CENTER);
         content.add(UiHelper.newButtonRow(viewButton, readyButton, completeButton, cancelButton, backButton),
                 BorderLayout.SOUTH);
-        setContentPane(content);
+        UiHelper.setPage(this, content);
 
         loadOrders();
-        setSize(1000, 480);
+        setSize(1060, 600);
         setLocationRelativeTo(null);
     }
 

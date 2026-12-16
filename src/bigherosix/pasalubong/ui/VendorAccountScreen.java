@@ -65,8 +65,8 @@ public class VendorAccountScreen extends JFrame {
         sections.add(profile);
         sections.add(password);
 
-        JButton deleteButton = new JButton(vendor.isVerified() ? "Delete Account" : "Withdraw Application");
-        JButton backButton = new JButton("Back");
+        JButton deleteButton = UiHelper.newDangerButton(vendor.isVerified() ? "Delete Account" : "Withdraw Application");
+        JButton backButton = UiHelper.newSecondaryButton("Back");
         deleteButton.addActionListener(e -> deleteAccount());
         backButton.addActionListener(e -> {
             new VendorHomeScreen(vendor).setVisible(true);
@@ -77,9 +77,9 @@ public class VendorAccountScreen extends JFrame {
         content.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
         content.add(sections, BorderLayout.CENTER);
         content.add(UiHelper.newButtonRow(deleteButton, backButton), BorderLayout.SOUTH);
-        setContentPane(content);
+        UiHelper.setPage(this, content);
 
-        setSize(480, 560);
+        setSize(560, 680);
         setLocationRelativeTo(null);
     }
 

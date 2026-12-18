@@ -1,3 +1,4 @@
+
 package bigherosix.pasalubong.dao;
 
 /**
@@ -16,9 +17,10 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-// Data access methods for the product and category tables.
+// Handles database operations for products and categories.
 public class ProductDAO {
 
+    // Gets all categories from the database and sorts them by name.
     public List<Category> findCategories() throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "SELECT categoryid, categoryname FROM category ORDER BY categoryname";
@@ -32,6 +34,7 @@ public class ProductDAO {
         return categories;
     }
 
+    // Gets products from the catalog based on the selected category and keyword.
     public List<Product> findCatalog(int categoryId, String keyword) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql;
@@ -66,6 +69,7 @@ public class ProductDAO {
         return products;
     }
 
+    // Gets all products belonging to a specific vendor, including their order count.
     public List<Product> findByVendor(int vendorId) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "SELECT p.*, s.stallname, c.categoryname, "
@@ -97,6 +101,7 @@ public class ProductDAO {
         return products;
     }
 
+    // Checks if another product in the same stall already uses the given name.
     public boolean isNameUsed(String productName, int stallId, int productId) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "SELECT COUNT(*) FROM product WHERE productname = ? AND stallid = ? AND productid <> ?";
@@ -110,7 +115,8 @@ public class ProductDAO {
             }
         }
     }
-    
+
+    // Counts the open orders that contain the specified product.
     public int countOpenOrdersWith(int productId) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "SELECT COUNT(*) FROM preorderdetail d "
@@ -125,6 +131,7 @@ public class ProductDAO {
         }
     }
 
+    // Adds a new product under the vendor's active stall.
     public boolean add(Product p, int vendorId) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "INSERT INTO product (productname, unitprice, isactive, stallid, categoryid) "
@@ -140,6 +147,7 @@ public class ProductDAO {
         }
     }
 
+    // Updates the product details if it belongs to the specified vendor.
     public boolean update(Product p, int vendorId) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "UPDATE product SET productname = ?, unitprice = ?, categoryid = ? "
@@ -154,6 +162,7 @@ public class ProductDAO {
         }
     }
 
+    // Changes the product's active status.
     public boolean setActive(int productId, boolean active, int vendorId) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "UPDATE product SET isactive = ? "
@@ -166,6 +175,7 @@ public class ProductDAO {
         }
     }
 
+    // Deletes a product if it belongs to the specified vendor.
     public boolean delete(int productId, int vendorId) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "DELETE FROM product "

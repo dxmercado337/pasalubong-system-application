@@ -36,37 +36,29 @@ public class CustomerAccountScreen extends JFrame {
         this.customer = customer;
         this.cart = cart;
 
-        setTitle("PA-Salubong - My Account");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
         nameField.setText(customer.getFullName());
         emailField.setText(customer.getEmail());
         contactField.setText(customer.getContactNo());
 
-        // profile
         JButton saveButton = new JButton("Save Changes");
-        saveButton.addActionListener(e -> saveProfile());
-        JPanel profile = new JPanel(new BorderLayout());
-        profile.setBorder(BorderFactory.createTitledBorder("Profile"));
-        profile.add(UiHelper.newForm(
-                new String[]{"Full name:", "Email:", "Contact number:", "Date registered:"},
-                new JComponent[]{nameField, emailField, contactField,
-                        new JLabel(UiHelper.dateTime(customer.getDateRegistered()))}), BorderLayout.CENTER);
-        profile.add(UiHelper.newButtonRow(saveButton), BorderLayout.SOUTH);
-
-        // password
         JButton passwordButton = new JButton("Change Password");
+        saveButton.addActionListener(e -> saveProfile());
         passwordButton.addActionListener(e -> changePassword());
-        JPanel password = new JPanel(new BorderLayout());
-        password.setBorder(BorderFactory.createTitledBorder("Change Password"));
-        password.add(UiHelper.newForm(
-                new String[]{"Current password:", "New password:", "Confirm new password:"},
-                new JComponent[]{currentField, newField, confirmField}), BorderLayout.CENTER);
-        password.add(UiHelper.newButtonRow(passwordButton), BorderLayout.SOUTH);
 
-        JPanel sections = new JPanel(new GridLayout(2, 1, 10, 10));
-        sections.add(profile);
-        sections.add(password);
+        JPanel box = UiHelper.newColumn(
+                UiHelper.newRow(UiHelper.newTitle("My Account")),
+                UiHelper.newForm(
+                        new String[]{"Full Name", "Email", "Contact Number", "Date Registered"},
+                        new JComponent[]{nameField, emailField, contactField,
+                                new JLabel(UiHelper.dateTime(customer.getDateRegistered()))}),
+                UiHelper.newButtonRow(saveButton),
+                UiHelper.newRow(UiHelper.newSubtitle("Change Password")),
+                UiHelper.newForm(
+                        new String[]{"Current password", "New password (at least 6 characters)", "Confirm new password"},
+                        new JComponent[]{currentField, newField, confirmField}),
+                UiHelper.newButtonRow(passwordButton));
 
         JButton deleteButton = UiHelper.newDangerButton("Delete Account");
         JButton backButton = UiHelper.newSecondaryButton("Back");
@@ -76,14 +68,10 @@ public class CustomerAccountScreen extends JFrame {
             dispose();
         });
 
-        JPanel content = new JPanel(new BorderLayout(10, 10));
-        content.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        content.add(sections, BorderLayout.CENTER);
+        JPanel content = UiHelper.newContent();
+        content.add(box, BorderLayout.NORTH);
         content.add(UiHelper.newButtonRow(deleteButton, backButton), BorderLayout.SOUTH);
         UiHelper.setPage(this, content);
-
-        setSize(560, 640);
-        setLocationRelativeTo(null);
     }
 
     private void saveProfile() {
@@ -164,8 +152,7 @@ public class CustomerAccountScreen extends JFrame {
                 return;
             }
             customerDAO.delete(customer.getCustomerId());
-            UiHelper.showInfo(this, "Your account was deleted.");
-            new LoginScreen().setVisible(true);
+            new LoginScreen("Your account was deleted.").setVisible(true);
             dispose();
         } catch (SQLException e) {
             UiHelper.showError(this, "Could not delete the account: " + e.getMessage());

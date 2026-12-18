@@ -1,32 +1,30 @@
 package bigherosix.pasalubong.util;
 
-import java.math.BigDecimal;
-
-// Field rules use the database to CHECK constraints are the second safety net
+/** Simple input checks used by the forms before anything is saved. */
 public class Validator {
-    public static final int MAX_NAME = 100;
-    public static final int MAX_ADDRESS = 255;
-    public static final BigDecimal MAX_PRICE = new BigDecimal("99999999.99");
 
-    public static boolean isTooLong(String text, int max) {
-        return text.length() > max;
-    }
-
+    // name@domain.something
     public static boolean isValidEmail(String email) {
-        return email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
+        int at = email.indexOf('@');
+        int dot = email.lastIndexOf('.');
+        return at > 0 && dot > at + 1 && dot < email.length() - 1 && email.indexOf(' ') == -1;
     }
 
+    // 09 followed by 9 digits
     public static boolean isValidContactNo(String contactNo) {
-        return contactNo.matches("09\\d{9}");
+        if (contactNo.length() != 11 || !contactNo.startsWith("09")) {
+            return false;
+        }
+        for (int i = 0; i < contactNo.length(); i++) {
+            if (!Character.isDigit(contactNo.charAt(i))) {
+                return false;
+            }
+        }
+        return true;
     }
 
+    // at least 6 characters
     public static boolean isValidPassword(String password) {
         return password.length() >= 6;
-    }
-
-    // Price must be >0 and maxes at 99,999,999.99, also their decimals are limited to 2 or the hundreths
-    public static boolean isValidPrice(BigDecimal price) {
-        return price.compareTo(BigDecimal.ZERO) > 0 && price.compareTo(MAX_PRICE) <= 0
-                && price.stripTrailingZeros().scale() <= 2;
     }
 }

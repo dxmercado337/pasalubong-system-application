@@ -1,41 +1,45 @@
 -- =====================================================================
--- PA-Salubong Pre-Order System -- Database Schema (Revised Midterm 1A)
+-- PA-Salubong Pre-Order System -- Database (Project Remake)
 -- Team Big Hero Six | CS 212 Information Management | Class Code 9666
--- Target DBMS: MySQL 8.0 (also runs on MariaDB 10.4+ / XAMPP)
+-- Target DBMS: MySQL 8
+-- Uses only what the CS 212 modules cover: tables with PK / FK / UNIQUE / CHECK
+-- constraints (Module 4-5), joins and outer joins (Module 6, 8a), subqueries
+-- (Module 8b), views, stored functions and stored procedures (Module 9a).
 -- =====================================================================
 
 DROP DATABASE IF EXISTS pasalubong;
-CREATE DATABASE pasalubong CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+CREATE DATABASE pasalubong;
 USE pasalubong;
 
 -- ---------------------------------------------------------------------
--- CATEGORY: fixed list of product groupings
+-- CATEGORY: product groupings
 -- ---------------------------------------------------------------------
 CREATE TABLE category (
     categoryid    INT          NOT NULL AUTO_INCREMENT,
     categoryname  VARCHAR(50)  NOT NULL,
     PRIMARY KEY (categoryid),
-    UNIQUE KEY uq_category_name (categoryname)
+    UNIQUE (categoryname)
 ) ENGINE = InnoDB;
 
 -- ---------------------------------------------------------------------
--- VENDOR: merchant account; must be Verified before selling
+-- VENDOR: seller account; must be Verified before selling
 -- ---------------------------------------------------------------------
 CREATE TABLE vendor (
     vendorid        INT           NOT NULL AUTO_INCREMENT,
     ownername       VARCHAR(100)  NOT NULL,
     email           VARCHAR(100)  NOT NULL,
-    passwordhash    CHAR(64)      NOT NULL,
+    password        VARCHAR(50)   NOT NULL,
     contactno       CHAR(11)      NOT NULL,
     accountstatus   VARCHAR(25)   NOT NULL DEFAULT 'Ongoing Verification',
-    dateregistered  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    dateregistered  DATETIME      NOT NULL,
     dateapproved    DATETIME      NULL,
     PRIMARY KEY (vendorid),
-    UNIQUE KEY uq_vendor_email (email),
-    UNIQUE KEY uq_vendor_contactno (contactno),
-    CONSTRAINT chk_vendor_email   CHECK (email LIKE '%_@_%._%'),
-    CONSTRAINT chk_vendor_contact CHECK (contactno REGEXP '^09[0-9]{9}$'),
-    CONSTRAINT chk_vendor_status  CHECK (accountstatus IN ('Ongoing Verification', 'Verified', 'Rejected')),
+    UNIQUE (email),
+    UNIQUE (contactno),
+    CONSTRAINT chk_vendor_email    CHECK (email LIKE '%_@_%._%'),
+    CONSTRAINT chk_vendor_contact  CHECK (contactno LIKE '09_________'),
+    CONSTRAINT chk_vendor_password CHECK (LENGTH(password) >= 6),
+    CONSTRAINT chk_vendor_status   CHECK (accountstatus IN ('Ongoing Verification', 'Verified', 'Rejected')),
     -- only a Verified vendor has an approval date, and it cannot come before registration
     CONSTRAINT chk_vendor_approval CHECK (
         (accountstatus = 'Verified' AND dateapproved IS NOT NULL AND dateapproved >= dateregistered)
@@ -43,24 +47,25 @@ CREATE TABLE vendor (
 ) ENGINE = InnoDB AUTO_INCREMENT = 10001;
 
 -- ---------------------------------------------------------------------
--- CUSTOMER: tourist / buyer account
+-- CUSTOMER: buyer account
 -- ---------------------------------------------------------------------
 CREATE TABLE customer (
     customerid      INT           NOT NULL AUTO_INCREMENT,
     fullname        VARCHAR(100)  NOT NULL,
     email           VARCHAR(100)  NOT NULL,
-    passwordhash    CHAR(64)      NOT NULL,
+    password        VARCHAR(50)   NOT NULL,
     contactno       CHAR(11)      NOT NULL,
-    dateregistered  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    dateregistered  DATETIME      NOT NULL,
     PRIMARY KEY (customerid),
-    UNIQUE KEY uq_customer_email (email),
-    UNIQUE KEY uq_customer_contactno (contactno),
-    CONSTRAINT chk_customer_email   CHECK (email LIKE '%_@_%._%'),
-    CONSTRAINT chk_customer_contact CHECK (contactno REGEXP '^09[0-9]{9}$')
+    UNIQUE (email),
+    UNIQUE (contactno),
+    CONSTRAINT chk_customer_email    CHECK (email LIKE '%_@_%._%'),
+    CONSTRAINT chk_customer_contact  CHECK (contactno LIKE '09_________'),
+    CONSTRAINT chk_customer_password CHECK (LENGTH(password) >= 6)
 ) ENGINE = InnoDB AUTO_INCREMENT = 11001;
 
 -- ---------------------------------------------------------------------
--- STALL: physical pick-up point owned by a vendor (a vendor may own many)
+-- STALL: pick-up point owned by a vendor (a vendor may own many)
 -- ---------------------------------------------------------------------
 CREATE TABLE stall (
     stallid       INT           NOT NULL AUTO_INCREMENT,
@@ -68,10 +73,10 @@ CREATE TABLE stall (
     stalladdress  VARCHAR(255)  NOT NULL,
     opentime      TIME          NOT NULL,
     closetime     TIME          NOT NULL,
-    isactive      TINYINT(1)    NOT NULL DEFAULT 1,
+    isactive      TINYINT       NOT NULL DEFAULT 1,
     vendorid      INT           NOT NULL,
     PRIMARY KEY (stallid),
-    UNIQUE KEY uq_stall_name (stallname),
+    UNIQUE (stallname),
     CONSTRAINT chk_stall_hours  CHECK (closetime > opentime),
     CONSTRAINT chk_stall_active CHECK (isactive IN (0, 1)),
     CONSTRAINT fk_stall_vendor FOREIGN KEY (vendorid) REFERENCES vendor (vendorid)
@@ -79,18 +84,17 @@ CREATE TABLE stall (
 ) ENGINE = InnoDB AUTO_INCREMENT = 201;
 
 -- ---------------------------------------------------------------------
--- PRODUCT: pasalubong item sold at one stall
+-- PRODUCT: item sold at one stall
 -- ---------------------------------------------------------------------
 CREATE TABLE product (
     productid    INT            NOT NULL AUTO_INCREMENT,
     productname  VARCHAR(100)   NOT NULL,
     unitprice    DECIMAL(10,2)  NOT NULL,
-    isactive     TINYINT(1)     NOT NULL DEFAULT 1,
+    isactive     TINYINT        NOT NULL DEFAULT 1,
     stallid      INT            NOT NULL,
     categoryid   INT            NOT NULL,
     PRIMARY KEY (productid),
-    -- two stalls may sell items with the same name, but not one stall twice
-    UNIQUE KEY uq_product_stall_name (stallid, productname),
+    UNIQUE (stallid, productname),
     CONSTRAINT chk_product_price  CHECK (unitprice > 0),
     CONSTRAINT chk_product_active CHECK (isactive IN (0, 1)),
     CONSTRAINT fk_product_stall FOREIGN KEY (stallid) REFERENCES stall (stallid)
@@ -100,11 +104,11 @@ CREATE TABLE product (
 ) ENGINE = InnoDB AUTO_INCREMENT = 101;
 
 -- ---------------------------------------------------------------------
--- PREORDER: order header; one order is picked up at exactly one stall
+-- PREORDER: order header; one order is picked up at one stall
 -- ---------------------------------------------------------------------
 CREATE TABLE preorder (
     preorderid        INT          NOT NULL AUTO_INCREMENT,
-    preorderdatetime  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    preorderdatetime  DATETIME     NOT NULL,
     pickupdatetime    DATETIME     NOT NULL,
     orderstatus       VARCHAR(20)  NOT NULL DEFAULT 'In Progress',
     pickedupdatetime  DATETIME     NULL,
@@ -112,15 +116,15 @@ CREATE TABLE preorder (
     customerid        INT          NOT NULL,
     stallid           INT          NOT NULL,
     PRIMARY KEY (preorderid),
-    CONSTRAINT chk_preorder_status CHECK (orderstatus IN ('In Progress', 'Ready for Pickup', 'Completed', 'Cancelled')),
+    CONSTRAINT chk_preorder_status   CHECK (orderstatus IN ('In Progress', 'Ready for Pickup', 'Completed', 'Cancelled')),
     CONSTRAINT chk_preorder_schedule CHECK (pickupdatetime > preorderdatetime),
-    -- only a Completed order has an actual pick-up time
+    -- only a Completed order has a picked-up time
     CONSTRAINT chk_preorder_pickedup CHECK (
-        (orderstatus = 'Completed' AND pickedupdatetime IS NOT NULL AND pickedupdatetime > preorderdatetime)
+        (orderstatus = 'Completed' AND pickedupdatetime IS NOT NULL AND pickedupdatetime >= preorderdatetime)
         OR (orderstatus <> 'Completed' AND pickedupdatetime IS NULL)),
     -- only a Cancelled order says who cancelled it
     CONSTRAINT chk_preorder_cancelled CHECK (
-        (orderstatus = 'Cancelled' AND cancelledby IN ('Customer', 'Vendor'))
+        (orderstatus = 'Cancelled' AND cancelledby IS NOT NULL AND cancelledby IN ('Customer', 'Vendor'))
         OR (orderstatus <> 'Cancelled' AND cancelledby IS NULL)),
     CONSTRAINT fk_preorder_customer FOREIGN KEY (customerid) REFERENCES customer (customerid)
         ON UPDATE RESTRICT ON DELETE RESTRICT,
@@ -129,7 +133,7 @@ CREATE TABLE preorder (
 ) ENGINE = InnoDB AUTO_INCREMENT = 50001;
 
 -- ---------------------------------------------------------------------
--- PREORDERDETAIL: line items of an order (weak / associative entity)
+-- PREORDERDETAIL: line items of an order (weak entity of PREORDER)
 -- ---------------------------------------------------------------------
 CREATE TABLE preorderdetail (
     preorderid        INT            NOT NULL,
@@ -139,7 +143,6 @@ CREATE TABLE preorderdetail (
     PRIMARY KEY (preorderid, productid),
     CONSTRAINT chk_detail_price CHECK (unitpriceatorder > 0),
     CONSTRAINT chk_detail_qty   CHECK (quantity > 0),
-    -- a line item cannot exist without its order
     CONSTRAINT fk_detail_preorder FOREIGN KEY (preorderid) REFERENCES preorder (preorderid)
         ON UPDATE RESTRICT ON DELETE CASCADE,
     CONSTRAINT fk_detail_product FOREIGN KEY (productid) REFERENCES product (productid)
@@ -158,14 +161,14 @@ CREATE TABLE payment (
     referenceno    VARCHAR(30)    NULL,
     paiddatetime   DATETIME       NULL,
     PRIMARY KEY (paymentid),
-    UNIQUE KEY uq_payment_preorder (preorderid),
-    UNIQUE KEY uq_payment_reference (referenceno),
+    UNIQUE (preorderid),
+    UNIQUE (referenceno),
     CONSTRAINT chk_payment_method CHECK (paymentmethod IN ('QRPH', 'Debit/Credit Card', 'Cash-in-Hand')),
     CONSTRAINT chk_payment_status CHECK (paymentstatus IN ('Pending', 'Paid', 'Refunded')),
-    -- a Pending payment has no amount/date yet; a Paid or Refunded one must have both
+    -- a Pending payment has no amount, date or reference yet; a Paid or Refunded one has an amount and date
     CONSTRAINT chk_payment_values CHECK (
         (paymentstatus = 'Pending' AND amount IS NULL AND paiddatetime IS NULL AND referenceno IS NULL)
-        OR (paymentstatus IN ('Paid', 'Refunded') AND amount > 0 AND paiddatetime IS NOT NULL)),
+        OR (paymentstatus IN ('Paid', 'Refunded') AND amount IS NOT NULL AND amount > 0 AND paiddatetime IS NOT NULL)),
     -- online payments carry a reference number; cash does not, and cash is never refunded
     CONSTRAINT chk_payment_reference CHECK (
         (paymentmethod = 'Cash-in-Hand' AND referenceno IS NULL AND paymentstatus <> 'Refunded')
@@ -174,7 +177,7 @@ CREATE TABLE payment (
         ON UPDATE RESTRICT ON DELETE CASCADE
 ) ENGINE = InnoDB AUTO_INCREMENT = 70001;
 
--- SAMPLE DATA (snapshot: December 6, 2026). Demo password: first word of the name in lowercase + 123
+-- SAMPLE DATA (snapshot: December 6, 2026). Demo password: first word of the name in lowercase + 123 (example: ella123)
 
 INSERT INTO category (categoryid, categoryname) VALUES
 (1, 'Prepared Foods'),
@@ -183,36 +186,36 @@ INSERT INTO category (categoryid, categoryname) VALUES
 (4, 'Flowers and Plants'),
 (5, 'Fresh Produce');
 
-INSERT INTO vendor (vendorid, ownername, email, passwordhash, contactno, accountstatus, dateregistered, dateapproved) VALUES
-(10001, 'Ernest Hernandez', 'ehernandez172@gmail.com', 'a5fa319cbaa10f7810d12230580a71ca5c91c81a9be7e7a69aef8d97fcedc7f4', '09536828928', 'Verified', '2026-08-20 09:12:41', '2026-08-22 07:34:19'),
-(10002, 'Bryan Flores', 'bryanf1@gmail.com', '1e7b4c76a396af32b76ac6d16d27c2ebffc4eaa5bc92043b48fd8e061fd13d55', '09554626197', 'Verified', '2026-08-21 15:40:03', '2026-08-24 09:17:45'),
-(10003, 'Caroline Santos', 'santoscarolineg@gmail.com', '57acef3c5f32757d9ea2d29c4cb0ab49b7d362986b1d26d46ee16303bce5b378', '09344211932', 'Verified', '2026-08-23 10:22:57', '2026-08-27 14:05:12'),
-(10004, 'Maria Teresa Cruz', 'mtcruz_woven@gmail.com', '626e3c805e77eeb472c42c6be607be2af7ac5c08fd7050f278e0330fe81abf57', '09178234567', 'Verified', '2026-08-25 08:47:30', '2026-08-28 10:15:00'),
-(10005, 'Ramon Garcia', 'ramongarciacoffee@gmail.com', '9fbe8ce3752bf075d69c151d2988c9233bedd5158a1ee7c8d108650b46794c8a', '09285551234', 'Verified', '2026-08-29 13:05:18', '2026-09-01 11:30:00'),
-(10006, 'Lourdes Bautista', 'lourdesb_delights@gmail.com', 'b14c0ab8b7ed28af8838f5bd01dc788be92b78f4528840e341b7b69795d0ed37', '09456789012', 'Verified', '2026-08-30 17:58:44', '2026-09-02 09:00:00'),
-(10007, 'Grace Del Rosario', 'gracedr.silver@gmail.com', 'd53ecaf3fc441a2086dc0cdc26692699dc8e12dd80f329414d605f1cdc4da3df', '09171239876', 'Verified', '2026-09-03 11:14:09', '2026-09-05 13:20:36'),
-(10008, 'Rodrigo Navarro', 'rnavarro.berries@gmail.com', '223e781527acd14b15c77fae54091c1c6cfd0e577dab0a8a9d88c551173373cf', '09209876123', 'Verified', '2026-09-08 07:33:25', '2026-09-10 10:45:51'),
-(10009, 'Jennifer Tan', 'jentan.knits@gmail.com', '761e6717326ab7004f4c9490b99c3549b4f8d23419c589b069426b038e691d74', '09062345871', 'Verified', '2026-09-10 19:02:16', '2026-09-12 16:00:08'),
-(10010, 'Paolo Dizon', 'paolodizon.peanuts@gmail.com', 'a874dd4a286d12831ae2d53f3f17b8418cf27eeb2ca95dc07fc1c5f982129f4b', '09993456120', 'Ongoing Verification', '2026-12-03 15:22:47', NULL),
-(10011, 'Lea Mangaoang', 'leamangaoang88@gmail.com', 'b808523f67d3104bee4e2e44f7ba28df43cccde54693c635c26749e9f4854b9c', '09157784521', 'Rejected', '2026-11-20 11:05:33', NULL);
+INSERT INTO vendor (vendorid, ownername, email, password, contactno, accountstatus, dateregistered, dateapproved) VALUES
+(10001, 'Ernest Hernandez', 'ehernandez172@gmail.com', 'ernest123', '09536828928', 'Verified', '2026-08-20 09:12:41', '2026-08-22 07:34:19'),
+(10002, 'Bryan Flores', 'bryanf1@gmail.com', 'bryan123', '09554626197', 'Verified', '2026-08-21 15:40:03', '2026-08-24 09:17:45'),
+(10003, 'Caroline Santos', 'santoscarolineg@gmail.com', 'caroline123', '09344211932', 'Verified', '2026-08-23 10:22:57', '2026-08-27 14:05:12'),
+(10004, 'Maria Teresa Cruz', 'mtcruz_woven@gmail.com', 'maria123', '09178234567', 'Verified', '2026-08-25 08:47:30', '2026-08-28 10:15:00'),
+(10005, 'Ramon Garcia', 'ramongarciacoffee@gmail.com', 'ramon123', '09285551234', 'Verified', '2026-08-29 13:05:18', '2026-09-01 11:30:00'),
+(10006, 'Lourdes Bautista', 'lourdesb_delights@gmail.com', 'lourdes123', '09456789012', 'Verified', '2026-08-30 17:58:44', '2026-09-02 09:00:00'),
+(10007, 'Grace Del Rosario', 'gracedr.silver@gmail.com', 'grace123', '09171239876', 'Verified', '2026-09-03 11:14:09', '2026-09-05 13:20:36'),
+(10008, 'Rodrigo Navarro', 'rnavarro.berries@gmail.com', 'rodrigo123', '09209876123', 'Verified', '2026-09-08 07:33:25', '2026-09-10 10:45:51'),
+(10009, 'Jennifer Tan', 'jentan.knits@gmail.com', 'jennifer123', '09062345871', 'Verified', '2026-09-10 19:02:16', '2026-09-12 16:00:08'),
+(10010, 'Paolo Dizon', 'paolodizon.peanuts@gmail.com', 'paolo123', '09993456120', 'Ongoing Verification', '2026-12-03 15:22:47', NULL),
+(10011, 'Lea Mangaoang', 'leamangaoang88@gmail.com', 'lea123', '09157784521', 'Rejected', '2026-11-20 11:05:33', NULL);
 
-INSERT INTO customer (customerid, fullname, email, passwordhash, contactno, dateregistered) VALUES
-(11001, 'Arvin Manalo', 'amanalo76@gmail.com', '800037c69f110e7eefc4239c95f0076e32d05bb00a30a63f5605cb2fa9c82696', '09231454067', '2026-08-28 14:18:18'),
-(11002, 'Ella Tuazon', 'ellatuazon11@gmail.com', 'b19df80bb1142ae243cb61f1abf01c03097ed3897b7e36cca14c07232fb57cc2', '09391694162', '2026-08-30 19:34:19'),
-(11003, 'Joyce Cabrera', 'cabreraj308@gmail.com', 'b6e923ba62e03d4404c89339000f782ee30bfec86d657149c0e1978cbe608893', '09791048132', '2026-09-01 07:29:13'),
-(11004, 'John Mark Aquino', 'jmaquino333@gmail.com', 'b4b597c714a8f49103da4dab0266af0ee0ae4f8575250a84855c3d76941cd422', '09498714220', '2026-09-02 13:32:12'),
-(11005, 'Patricia Reyes', 'preyes99@gmail.com', 'd99bfc50d802e8cda0b95cc21286cbede4be2bc10f9d66cec66f73cb2301c03d', '09181234568', '2026-09-04 09:12:00'),
-(11006, 'Mark Anthony Ramos', 'markramos_ph@gmail.com', '43d9423892ab14c9da8388f7036067fa0a15b5663e563f22d3383cfc933c1690', '09279876543', '2026-09-06 16:45:30'),
-(11007, 'Beatrice Gomez', 'bea.gomez@gmail.com', '9f0107112d8a667ef4358e7553c9bfd0733b99f572b0202d032aace504a37ed3', '09351112233', '2026-10-14 11:20:10'),
-(11008, 'Angelica Ramos', 'aramos_flower@gmail.com', '7382ea2d70b1c174fa1d1b4cdfaa860440f4df5c8231ae9c451b5f9c4e50579b', '09561112233', '2026-09-19 10:00:00'),
-(11009, 'Dominic Reyes', 'dreyes_baguio@gmail.com', '8ad7177c6931dd773a9a12f27d0c407e93172d07c13e52f5172d179ce90888b0', '09564445566', '2026-09-19 11:30:00'),
-(11010, 'William Bonifacio', 'wbonifacio216@gmail.com', 'e3d13a22d164db55758b1f0566cd93c63cfb12cb8c79590e585ca6b01396a480', '09821150328', '2026-11-15 18:46:29'),
-(11011, 'Carla Villanueva', 'cvillanueva.trips@gmail.com', 'e408145e7fc3f031d5aa3b08710d0eddabf61cb11864822af9b16b92c0c9c576', '09175550123', '2026-10-20 08:15:42'),
-(11012, 'Rafael Domingo', 'rafdomingo21@gmail.com', '60f6c3fdd8f2efc9aada81b663a5134f4b338b6fb80ad71ca36d2c35fdffeef8', '09228761234', '2026-10-28 21:03:55'),
-(11013, 'Kristine Lopez', 'kristinelopez.ph@gmail.com', '796f71289e035a1df58b697058177d612fa57dc23b8435c9447e0f069623998f', '09451239087', '2026-11-02 12:44:17'),
-(11014, 'Jose Miguel Santos', 'jmsantos05@gmail.com', '1cd763f4482ed8c2f58fe7608542b975c0b158c81aae7aaade5d58b0164b4a37', '09193456712', '2026-11-10 06:58:08'),
-(11015, 'Andrea Lim', 'andrealim.travels@gmail.com', '7188308a4df48f02579edf12a718a61a02f16363b2e8f06e195e44cafb30ce77', '09062221144', '2026-11-22 17:26:31'),
-(11016, 'Nathaniel Cruz', 'nathcruz.dev@gmail.com', '3db6a8ebc99a3aecd07f15a82fbb1ee8ffd25fce1de9b2e5fef3c00e11f2360a', '09778883210', '2026-12-05 20:11:46');
+INSERT INTO customer (customerid, fullname, email, password, contactno, dateregistered) VALUES
+(11001, 'Arvin Manalo', 'amanalo76@gmail.com', 'arvin123', '09231454067', '2026-08-28 14:18:18'),
+(11002, 'Ella Tuazon', 'ellatuazon11@gmail.com', 'ella123', '09391694162', '2026-08-30 19:34:19'),
+(11003, 'Joyce Cabrera', 'cabreraj308@gmail.com', 'joyce123', '09791048132', '2026-09-01 07:29:13'),
+(11004, 'John Mark Aquino', 'jmaquino333@gmail.com', 'john123', '09498714220', '2026-09-02 13:32:12'),
+(11005, 'Patricia Reyes', 'preyes99@gmail.com', 'patricia123', '09181234568', '2026-09-04 09:12:00'),
+(11006, 'Mark Anthony Ramos', 'markramos_ph@gmail.com', 'mark123', '09279876543', '2026-09-06 16:45:30'),
+(11007, 'Beatrice Gomez', 'bea.gomez@gmail.com', 'beatrice123', '09351112233', '2026-10-14 11:20:10'),
+(11008, 'Angelica Ramos', 'aramos_flower@gmail.com', 'angelica123', '09561112233', '2026-09-19 10:00:00'),
+(11009, 'Dominic Reyes', 'dreyes_baguio@gmail.com', 'dominic123', '09564445566', '2026-09-19 11:30:00'),
+(11010, 'William Bonifacio', 'wbonifacio216@gmail.com', 'william123', '09821150328', '2026-11-15 18:46:29'),
+(11011, 'Carla Villanueva', 'cvillanueva.trips@gmail.com', 'carla123', '09175550123', '2026-10-20 08:15:42'),
+(11012, 'Rafael Domingo', 'rafdomingo21@gmail.com', 'rafael123', '09228761234', '2026-10-28 21:03:55'),
+(11013, 'Kristine Lopez', 'kristinelopez.ph@gmail.com', 'kristine123', '09451239087', '2026-11-02 12:44:17'),
+(11014, 'Jose Miguel Santos', 'jmsantos05@gmail.com', 'jose123', '09193456712', '2026-11-10 06:58:08'),
+(11015, 'Andrea Lim', 'andrealim.travels@gmail.com', 'andrea123', '09062221144', '2026-11-22 17:26:31'),
+(11016, 'Nathaniel Cruz', 'nathcruz.dev@gmail.com', 'nathaniel123', '09778883210', '2026-12-05 20:11:46');
 
 INSERT INTO stall (stallid, stallname, stalladdress, opentime, closetime, isactive, vendorid) VALUES
 (201, 'Ernesto\'s Bakery', '54 Session Road, Baguio City, 2600 Benguet', '09:00:00', '20:00:00', 1, 10001),
@@ -602,87 +605,90 @@ ALTER TABLE preorder AUTO_INCREMENT = 50087;
 ALTER TABLE payment AUTO_INCREMENT = 70087;
 
 -- =====================================================================
--- Database objects used by the PA-Salubong app
+-- VIEWS (Module 9a)
 -- =====================================================================
 
--- ---------------------------------------------------------------------
--- VIEWS
--- ---------------------------------------------------------------------
-
--- Products a customer may order: active product, active stall, Verified vendor
-CREATE OR REPLACE VIEW vw_catalog AS
+-- Products a customer may order: active product, open stall, Verified vendor
+CREATE VIEW vw_catalog AS
 SELECT p.productid, p.productname, p.unitprice,
        c.categoryid, c.categoryname,
        s.stallid, s.stallname, s.stalladdress, s.opentime, s.closetime,
-       v.vendorid, v.ownername, v.contactno AS vendorcontact
+       v.ownername, v.contactno AS vendorcontact
 FROM product p
 JOIN category c ON c.categoryid = p.categoryid
 JOIN stall s    ON s.stallid = p.stallid
 JOIN vendor v   ON v.vendorid = s.vendorid
 WHERE p.isactive = 1 AND s.isactive = 1 AND v.accountstatus = 'Verified';
 
--- Line items of an order with product names and subtotals, for detail screens
-CREATE OR REPLACE VIEW vw_order_lines AS
-SELECT d.preorderid, d.productid, p.productname, c.categoryname,
+-- Line items of an order with the product name and subtotal
+CREATE VIEW vw_order_lines AS
+SELECT d.preorderid, d.productid, p.productname,
        d.unitpriceatorder, d.quantity,
        d.unitpriceatorder * d.quantity AS subtotal
 FROM preorderdetail d
-JOIN product p  ON p.productid = d.productid
-JOIN category c ON c.categoryid = p.categoryid;
+JOIN product p ON p.productid = d.productid;
 
--- ---------------------------------------------------------------------
--- FUNCTIONS
--- ---------------------------------------------------------------------
+-- =====================================================================
+-- STORED FUNCTIONS (Module 9a)
+-- =====================================================================
 DELIMITER //
 
--- Total amount of an order (sum of quantity x price at order time)
+-- Total amount of an order
 CREATE FUNCTION fn_order_total(p_preorderid INT)
 RETURNS DECIMAL(10,2)
 READS SQL DATA
 BEGIN
     DECLARE v_total DECIMAL(10,2);
-    SELECT COALESCE(SUM(unitpriceatorder * quantity), 0) INTO v_total
-    FROM preorderdetail WHERE preorderid = p_preorderid;
+    SELECT IFNULL(SUM(unitpriceatorder * quantity), 0) INTO v_total
+    FROM preorderdetail
+    WHERE preorderid = p_preorderid;
     RETURN v_total;
 END //
 
--- 1 if a pick-up time is allowed for a stall (BR-07), otherwise 0
-CREATE FUNCTION fn_valid_pickup(p_stallid INT, p_ordertime DATETIME, p_pickup DATETIME)
-RETURNS TINYINT
+-- 1 if the pick-up time is allowed for the stall, otherwise 0:
+-- at least 2 hours from now, at most 30 days from now, and within the stall's hours
+CREATE FUNCTION fn_valid_pickup(p_stallid INT, p_pickup DATETIME)
+RETURNS INT
 READS SQL DATA
 BEGIN
     DECLARE v_open TIME;
     DECLARE v_close TIME;
-    SELECT opentime, closetime INTO v_open, v_close FROM stall WHERE stallid = p_stallid;
-    IF v_open IS NULL THEN RETURN 0; END IF;
-    IF p_pickup < p_ordertime + INTERVAL 2 HOUR THEN RETURN 0; END IF;
-    IF p_pickup > p_ordertime + INTERVAL 30 DAY THEN RETURN 0; END IF;
-    IF TIME(p_pickup) < v_open OR TIME(p_pickup) > v_close THEN RETURN 0; END IF;
+    SELECT opentime, closetime INTO v_open, v_close
+    FROM stall
+    WHERE stallid = p_stallid;
+    IF v_open IS NULL THEN
+        RETURN 0;
+    ELSEIF p_pickup < ADDDATE(NOW(), INTERVAL 2 HOUR) THEN
+        RETURN 0;
+    ELSEIF p_pickup > ADDDATE(NOW(), INTERVAL 30 DAY) THEN
+        RETURN 0;
+    ELSEIF DATE_FORMAT(p_pickup, '%H:%i:%s') < v_open OR DATE_FORMAT(p_pickup, '%H:%i:%s') > v_close THEN
+        RETURN 0;
+    END IF;
     RETURN 1;
 END //
 
 DELIMITER ;
 
--- the summary view uses fn_order_total, so it is (re)created after the function
-CREATE OR REPLACE VIEW vw_order_summary AS
+-- Order list for both customers and vendors (LEFT JOIN: a cancelled unpaid order has no payment)
+CREATE VIEW vw_order_summary AS
 SELECT o.preorderid, o.preorderdatetime, o.pickupdatetime, o.orderstatus,
-       o.pickedupdatetime, o.cancelledby,
        o.customerid, cu.fullname AS customername, cu.contactno AS customercontact,
        o.stallid, s.stallname, s.vendorid,
-       (SELECT COUNT(*) FROM preorderdetail d WHERE d.preorderid = o.preorderid) AS itemcount,
        fn_order_total(o.preorderid) AS ordertotal,
-       y.paymentid, y.paymentmethod, y.paymentstatus, y.referenceno, y.paiddatetime
+       y.paymentmethod, y.paymentstatus, y.referenceno
 FROM preorder o
 JOIN customer cu ON cu.customerid = o.customerid
 JOIN stall s     ON s.stallid = o.stallid
 LEFT JOIN payment y ON y.preorderid = o.preorderid;
 
--- ---------------------------------------------------------------------
--- STORED PROCEDURES (errors are raised with SIGNAL so the app can show the message)
--- ---------------------------------------------------------------------
+-- =====================================================================
+-- STORED PROCEDURES (Module 9a)
+-- An error is raised with SIGNAL; the Java program shows its message.
+-- =====================================================================
 DELIMITER //
 
--- Customer pays a QRPH / card order online (BR-10)
+-- Customer pays a QRPH or card order
 CREATE PROCEDURE sp_pay_order(IN p_preorderid INT, IN p_customerid INT, IN p_referenceno VARCHAR(30))
 BEGIN
     DECLARE v_status VARCHAR(20);
@@ -692,12 +698,12 @@ BEGIN
 
     SELECT o.orderstatus, o.pickupdatetime, y.paymentmethod, y.paymentstatus
       INTO v_status, v_pickup, v_method, v_paystatus
-    FROM preorder o JOIN payment y ON y.preorderid = o.preorderid
-    WHERE o.preorderid = p_preorderid AND o.customerid = p_customerid
-    FOR UPDATE;
+    FROM preorder o
+    JOIN payment y ON y.preorderid = o.preorderid
+    WHERE o.preorderid = p_preorderid AND o.customerid = p_customerid;
 
     IF v_status IS NULL THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Order not found under your account.';
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Order not found.';
     ELSEIF v_status NOT IN ('In Progress', 'Ready for Pickup') THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Only open orders can be paid.';
     ELSEIF v_paystatus <> 'Pending' THEN
@@ -716,28 +722,26 @@ BEGIN
      WHERE preorderid = p_preorderid;
 END //
 
--- Vendor hands over an order (BR-12); cash is recorded as paid at this moment
+-- Vendor hands over an order; a cash payment is recorded as paid at this moment
 CREATE PROCEDURE sp_complete_pickup(IN p_preorderid INT, IN p_vendorid INT)
 BEGIN
     DECLARE v_status VARCHAR(20);
-    DECLARE v_owner INT;
     DECLARE v_method VARCHAR(20);
     DECLARE v_paystatus VARCHAR(10);
 
-    SELECT o.orderstatus, s.vendorid, y.paymentmethod, y.paymentstatus
-      INTO v_status, v_owner, v_method, v_paystatus
+    SELECT o.orderstatus, y.paymentmethod, y.paymentstatus
+      INTO v_status, v_method, v_paystatus
     FROM preorder o
-    JOIN stall s ON s.stallid = o.stallid
-    LEFT JOIN payment y ON y.preorderid = o.preorderid
-    WHERE o.preorderid = p_preorderid
-    FOR UPDATE;
+    JOIN stall s   ON s.stallid = o.stallid
+    JOIN payment y ON y.preorderid = o.preorderid
+    WHERE o.preorderid = p_preorderid AND s.vendorid = p_vendorid;
 
-    IF v_status IS NULL OR v_owner <> p_vendorid THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Order not found in your stalls.';
+    IF v_status IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Order not found.';
     ELSEIF v_status NOT IN ('In Progress', 'Ready for Pickup') THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Only open orders can be completed.';
     ELSEIF v_method <> 'Cash-in-Hand' AND v_paystatus <> 'Paid' THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Online order is not yet paid by the customer.';
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'The customer has not paid this online order yet.';
     END IF;
 
     IF v_method = 'Cash-in-Hand' THEN
@@ -751,29 +755,28 @@ BEGIN
      WHERE preorderid = p_preorderid;
 END //
 
--- Customer or vendor cancels an open order (BR-11, BR-12)
--- Paid payment -> Refunded; Pending payment record -> deleted
-CREATE PROCEDURE sp_cancel_order(IN p_preorderid INT, IN p_cancelledby VARCHAR(10), IN p_actorid INT)
+-- Customer or vendor cancels an open order.
+-- A Paid payment becomes Refunded; a Pending payment record is deleted.
+CREATE PROCEDURE sp_cancel_order(IN p_preorderid INT, IN p_cancelledby VARCHAR(10), IN p_userid INT)
 BEGIN
     DECLARE v_status VARCHAR(20);
     DECLARE v_pickup DATETIME;
-    DECLARE v_customer INT;
-    DECLARE v_owner INT;
+    DECLARE v_customerid INT;
+    DECLARE v_vendorid INT;
 
     SELECT o.orderstatus, o.pickupdatetime, o.customerid, s.vendorid
-      INTO v_status, v_pickup, v_customer, v_owner
-    FROM preorder o JOIN stall s ON s.stallid = o.stallid
-    WHERE o.preorderid = p_preorderid
-    FOR UPDATE;
+      INTO v_status, v_pickup, v_customerid, v_vendorid
+    FROM preorder o
+    JOIN stall s ON s.stallid = o.stallid
+    WHERE o.preorderid = p_preorderid;
 
     IF v_status IS NULL
-       OR (p_cancelledby = 'Customer' AND v_customer <> p_actorid)
-       OR (p_cancelledby = 'Vendor' AND v_owner <> p_actorid)
-       OR p_cancelledby NOT IN ('Customer', 'Vendor') THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Order not found under your account.';
+       OR (p_cancelledby = 'Customer' AND v_customerid <> p_userid)
+       OR (p_cancelledby = 'Vendor' AND v_vendorid <> p_userid) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Order not found.';
     ELSEIF p_cancelledby = 'Customer' AND v_status <> 'In Progress' THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Only In Progress orders can be cancelled by the customer.';
-    ELSEIF p_cancelledby = 'Customer' AND NOW() > v_pickup - INTERVAL 2 HOUR THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Only In Progress orders can be cancelled.';
+    ELSEIF p_cancelledby = 'Customer' AND v_pickup < ADDDATE(NOW(), INTERVAL 2 HOUR) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Orders can only be cancelled until 2 hours before pick-up.';
     ELSEIF v_status NOT IN ('In Progress', 'Ready for Pickup') THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Only open orders can be cancelled.';
@@ -787,42 +790,30 @@ BEGIN
      WHERE preorderid = p_preorderid;
 END //
 
--- Platform owner approves or rejects a vendor application (BR-02); run outside the app
+-- Platform owner approves or rejects a vendor (run in MySQL, not in the app)
+-- Example: CALL sp_verify_vendor(10010, 'Verified');
 CREATE PROCEDURE sp_verify_vendor(IN p_vendorid INT, IN p_decision VARCHAR(25))
 BEGIN
     DECLARE v_status VARCHAR(25);
-    SELECT accountstatus INTO v_status FROM vendor WHERE vendorid = p_vendorid FOR UPDATE;
+
+    SELECT accountstatus INTO v_status
+    FROM vendor
+    WHERE vendorid = p_vendorid;
 
     IF v_status IS NULL THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Vendor not found.';
     ELSEIF v_status <> 'Ongoing Verification' THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Vendor application was already decided.';
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'This vendor was already approved or rejected.';
     ELSEIF p_decision NOT IN ('Verified', 'Rejected') THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Decision must be Verified or Rejected.';
     END IF;
 
-    UPDATE vendor
-       SET accountstatus = p_decision,
-           dateapproved = IF(p_decision = 'Verified', NOW(), NULL)
-     WHERE vendorid = p_vendorid;
-END //
-
--- ---------------------------------------------------------------------
--- TRIGGER: a line item must be an active product from the order's stall (BR-06)
--- ---------------------------------------------------------------------
-CREATE TRIGGER trg_detail_same_stall
-BEFORE INSERT ON preorderdetail
-FOR EACH ROW
-BEGIN
-    DECLARE v_orderstall INT;
-    DECLARE v_productstall INT;
-    DECLARE v_active TINYINT;
-    SELECT stallid INTO v_orderstall FROM preorder WHERE preorderid = NEW.preorderid;
-    SELECT stallid, isactive INTO v_productstall, v_active FROM product WHERE productid = NEW.productid;
-    IF v_productstall IS NULL OR v_productstall <> v_orderstall THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'All items in one order must come from the same stall.';
-    ELSEIF v_active = 0 THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'This product is no longer available.';
+    IF p_decision = 'Verified' THEN
+        UPDATE vendor SET accountstatus = 'Verified', dateapproved = NOW()
+         WHERE vendorid = p_vendorid;
+    ELSE
+        UPDATE vendor SET accountstatus = 'Rejected'
+         WHERE vendorid = p_vendorid;
     END IF;
 END //
 

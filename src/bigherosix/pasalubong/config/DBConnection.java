@@ -2,25 +2,35 @@ package bigherosix.pasalubong.config;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
-import java.sql.PreparedStatement;
 import java.sql.SQLException;
 
+/**
+ * Database manager (Module 7-3): gives one shared Connection to the whole program.
+ * The connection is opened the first time it is needed and then reused.
+ */
 public class DBConnection {
-    // Database created by BigHeroSixFin.sql on the local MySQL 8 server (WAMP, port 3306)
+
     private static final String URL = "jdbc:mysql://localhost:3306/pasalubong";
     private static final String USER = "root";
     private static final String PASSWORD = "";
 
+    private static Connection connection;
+
     public static Connection getConnection() throws SQLException {
-        Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
-        // The MySQL server runs on UTC. The stored procedures use NOW(),
-        // so this session must run on Philippine time.
-        try (PreparedStatement ps = conn.prepareStatement("SET time_zone = '+08:00'")) {
-            ps.execute();
-        } catch (SQLException e) {
-            conn.close();
-            throw e;
+        if (connection == null || connection.isClosed()) {
+            connection = DriverManager.getConnection(URL, USER, PASSWORD);
         }
-        return conn;
+        return connection;
+    }
+
+    public static void closeConnection() {
+        try {
+            if (connection != null) {
+                connection.close();
+                connection = null;
+            }
+        } catch (SQLException e) {
+            System.out.println("Could not close the connection: " + e.getMessage());
+        }
     }
 }

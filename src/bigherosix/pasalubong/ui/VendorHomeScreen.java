@@ -1,73 +1,76 @@
 package bigherosix.pasalubong.ui;
 
 import bigherosix.pasalubong.dao.OrderDAO;
-import bigherosix.pasalubong.dao.VendorDAO;
 import bigherosix.pasalubong.model.Vendor;
-import java.awt.BorderLayout;
-import javax.swing.BoxLayout;
+
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import java.awt.BorderLayout;
+import java.awt.GridLayout;
+import java.sql.SQLException;
 
-// UI-10: Vendor Home
-public class VendorHomeScreen extends Screen {
+public class VendorHomeScreen extends JFrame {
 
-    private final int vendorId;
-    private final VendorDAO vendorDAO = new VendorDAO();
-    private final OrderDAO orderDAO = new OrderDAO();
+    private final Vendor vendor;
 
-    public VendorHomeScreen(MainApp app, int vendorId) {
-        super(app);
-        this.vendorId = vendorId;
+    public VendorHomeScreen(Vendor vendor) {
+        this.vendor = vendor;
+
+        setTitle("PA-Salubong - Vendor Home");
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+
+        JPanel top = new JPanel(new GridLayout(3, 1));
+        top.add(UiHelper.newTitle("Welcome, " + vendor.getOwnerName() + "!"));
+        top.add(UiHelper.newHint("Account status: " + vendor.getAccountStatus()));
+
+        JButton stallsButton = new JButton("My Stalls");
+        JButton productsButton = new JButton("My Products");
+        JButton ordersButton = new JButton("Orders");
+        JButton accountButton = new JButton("Account");
+        JButton logOutButton = UiHelper.newSecondaryButton("Log Out");
+
+        stallsButton.addActionListener(e -> open(new StallScreen(vendor)));
+        productsButton.addActionListener(e -> open(new ProductScreen(vendor)));
+        ordersButton.addActionListener(e -> open(new VendorOrdersScreen(vendor)));
+        accountButton.addActionListener(e -> open(new VendorAccountScreen(vendor)));
+        logOutButton.addActionListener(e -> open(new LoginScreen()));
+
+        JPanel buttons = new JPanel(new GridLayout(0, 1, 8, 8));
+        if (vendor.isVerified()) {
+            try {
+                OrderDAO orderDAO = new OrderDAO();
+                int today = orderDAO.countTodayPickups(vendor.getVendorId());
+                int open = orderDAO.countOpenOrders(vendor.getVendorId());
+                top.add(new JLabel("Today's pick-ups: " + today + "     Open orders: " + open, JLabel.CENTER));
+            } catch (SQLException e) {
+                top.add(new JLabel("Could not load your orders: " + e.getMessage(), JLabel.CENTER));
+            }
+            buttons.add(stallsButton);
+            buttons.add(productsButton);
+            buttons.add(ordersButton);
+        } else if (vendor.getAccountStatus().equals("Rejected")) {
+            top.add(new JLabel("Your application was not approved.", JLabel.CENTER));
+        } else {
+            top.add(new JLabel("Your application is under review.", JLabel.CENTER));
+        }
+        buttons.add(accountButton);
+        buttons.add(logOutButton);
+
+        JPanel content = new JPanel(new BorderLayout(10, 10));
+        content.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
+        content.add(top, BorderLayout.NORTH);
+        content.add(buttons, BorderLayout.CENTER);
+        UiHelper.setPage(this, content);
+
+        setSize(520, 500);
+        setLocationRelativeTo(null);
     }
 
-    @Override
-    public void refresh() {
-        removeAll();
-        JButton logOutButton = UiUtil.secondaryButton("Log Out");
-        logOutButton.addActionListener(e -> app.showFirst(new LoginScreen(app, null)));
-        JButton accountButton = new JButton("Account");
-        accountButton.addActionListener(e -> app.open(new VendorAccountScreen(app, vendorId)));
-
-        run(() -> {
-            Vendor vendor = vendorDAO.findById(conn(), vendorId);
-            JPanel box = new JPanel();
-            box.setLayout(new BoxLayout(box, BoxLayout.Y_AXIS));
-            box.add(UiUtil.row(UiUtil.title("Hello, " + vendor.getOwnerName() + "!")));
-            box.add(UiUtil.row(new JLabel("Account status: " + vendor.getAccountStatus())));
-
-            // Only Verified vendors manage stalls, products and orders (BR-03)
-            if (vendor.isVerified()) {
-                // Summary cards; selecting a card opens UI-13 with that filter
-                JButton todayButton = UiUtil.card(String.valueOf(orderDAO.countTodayPickups(conn(), vendorId)),
-                        "Today's pick-ups");
-                JButton openButton = UiUtil.card(String.valueOf(orderDAO.countOpenVendorOrders(conn(), vendorId)),
-                        "Open orders");
-                todayButton.addActionListener(e -> app.open(new VendorOrdersScreen(app, vendorId, true)));
-                openButton.addActionListener(e -> app.open(new VendorOrdersScreen(app, vendorId, false)));
-                box.add(UiUtil.row(todayButton, openButton));
-
-                JButton stallsButton = new JButton("Stalls");
-                JButton productsButton = new JButton("Products");
-                JButton ordersButton = new JButton("Orders");
-                stallsButton.addActionListener(e -> app.open(new StallScreen(app, vendorId)));
-                productsButton.addActionListener(e -> app.open(new ProductScreen(app, vendorId, null)));
-                ordersButton.addActionListener(e -> app.open(new VendorOrdersScreen(app, vendorId, false)));
-                box.add(UiUtil.row(stallsButton, productsButton, ordersButton, accountButton, logOutButton));
-            } else {
-                if ("Ongoing Verification".equals(vendor.getAccountStatus())) {
-                    box.add(UiUtil.row(UiUtil.banner("Your application is under review.")));
-                } else {
-                    box.add(UiUtil.row(UiUtil.banner("Your application was not approved.")));
-                }
-                box.add(UiUtil.row(accountButton, logOutButton));
-            }
-            add(box, BorderLayout.NORTH);
-        });
-        if (logOutButton.getParent() == null) {
-            add(UiUtil.row(logOutButton), BorderLayout.SOUTH);   // the database refused; still allow Log Out
-        }
-        revalidate();
-        repaint();
+    private void open(JFrame next) {
+        next.setVisible(true);
+        dispose();
     }
 }

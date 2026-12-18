@@ -1,177 +1,161 @@
 package bigherosix.pasalubong.ui;
 
 import bigherosix.pasalubong.dao.OrderDAO;
-import bigherosix.pasalubong.dao.StallDAO;
-import bigherosix.pasalubong.model.OrderFilter;
-import bigherosix.pasalubong.model.OrderSummary;
-import bigherosix.pasalubong.model.Stall;
-import java.awt.BorderLayout;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
-import javax.swing.BoxLayout;
+import bigherosix.pasalubong.model.Order;
+import bigherosix.pasalubong.model.Vendor;
+
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
-import javax.swing.JTextField;
 import javax.swing.table.DefaultTableModel;
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 
-// UI-13: Vendor Orders
-public class VendorOrdersScreen extends Screen {
+public class VendorOrdersScreen extends JFrame {
 
-    private static final String OPEN = "Open (In Progress + Ready for Pickup)";
-
-    private final int vendorId;
+    private final Vendor vendor;
     private final OrderDAO orderDAO = new OrderDAO();
-    private final StallDAO stallDAO = new StallDAO();
+    private List<Order> orders = new ArrayList<>();
 
-    private final JComboBox<String> statusBox = new JComboBox<>();
-    private final JTextField pickupFromField = new JTextField(9);
-    private final JTextField pickupToField = new JTextField(9);
-    private final JComboBox<String> stallBox = new JComboBox<>();
-    private final JTextField customerField = new JTextField(12);
-    private final JComboBox<String> methodBox = new JComboBox<>();
-    private final JComboBox<String> paymentStatusBox = new JComboBox<>();
-    private final DefaultTableModel model = UiUtil.tableModel("Order #", "Pick-up", "Customer", "Stall", "Total",
-            "Status", "Method", "Payment");
-    private final JTable table = UiUtil.table(model);
+    private final JComboBox<String> showBox = new JComboBox<>(new String[]{"Open orders", "All orders"});
+    private final DefaultTableModel model = UiHelper.newTableModel(new String[]{
+            "Order #", "Pick-up", "Customer", "Contact", "Stall", "Total", "Status", "Payment", "Payment Status"});
+    private final JTable table = UiHelper.newTable(model);
 
-    private List<Stall> stalls = new ArrayList<>();
-    private List<OrderSummary> orders = new ArrayList<>();
-    private OrderFilter filter = new OrderFilter();
+    public VendorOrdersScreen(Vendor vendor) {
+        this.vendor = vendor;
 
-    // today = true when opened from the "Today's pick-ups" card
-    public VendorOrdersScreen(MainApp app, int vendorId, boolean today) {
-        super(app);
-        this.vendorId = vendorId;
+        setTitle("PA-Salubong - Orders");
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
-        statusBox.addItem(OPEN);
-        statusBox.addItem(UiUtil.ANY);
-        for (String s : UiUtil.ORDER_STATUSES) {
-            statusBox.addItem(s);
-        }
-        methodBox.addItem(UiUtil.ANY);
-        for (String m : UiUtil.PAYMENT_METHODS) {
-            methodBox.addItem(m);
-        }
-        paymentStatusBox.addItem(UiUtil.ANY);
-        for (String s : UiUtil.PAYMENT_STATUSES) {
-            paymentStatusBox.addItem(s);
-        }
-        stallBox.addItem(UiUtil.ANY);
-        run(() -> stalls = stallDAO.findByVendor(conn(), vendorId));
-        for (Stall s : stalls) {
-            stallBox.addItem(s.getStallName());
-        }
+        showBox.addActionListener(e -> loadOrders());
+        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        top.add(new JLabel("Show:"));
+        top.add(showBox);
 
-        JButton applyButton = new JButton("Apply Filters");
-        JButton todayButton = new JButton("Today");
-        JButton clearButton = new JButton("Show Open Orders");
-        JButton openButton = new JButton("Open Details");
-        JButton backButton = UiUtil.secondaryButton("Back");
-        applyButton.addActionListener(e -> applyFilters());
-        todayButton.addActionListener(e -> {
-            pickupFromField.setText(LocalDate.now().toString());
-            pickupToField.setText(LocalDate.now().toString());
-            applyFilters();
+        JButton viewButton = new JButton("View Items");
+        JButton readyButton = new JButton("Mark Ready");
+        JButton completeButton = new JButton("Complete Pick-up");
+        JButton cancelButton = UiHelper.newDangerButton("Cancel Order");
+        JButton backButton = UiHelper.newSecondaryButton("Back");
+        viewButton.addActionListener(e -> viewItems());
+        readyButton.addActionListener(e -> markReady());
+        completeButton.addActionListener(e -> completePickup());
+        cancelButton.addActionListener(e -> cancel());
+        backButton.addActionListener(e -> {
+            new VendorHomeScreen(vendor).setVisible(true);
+            dispose();
         });
-        clearButton.addActionListener(e -> clearFilters());
-        openButton.addActionListener(e -> openSelected());
-        backButton.addActionListener(e -> app.back());
-        UiUtil.onDoubleClick(table, this::openSelected);
-        // Status badges for the order and its payment
-        UiUtil.badgeColumn(table, 5);
-        UiUtil.badgeColumn(table, 7);
 
-        JPanel top = new JPanel();
-        top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
-        top.add(UiUtil.row(UiUtil.title("Orders")));
-        top.add(UiUtil.row(new JLabel("Status"), statusBox, new JLabel("Stall"), stallBox,
-                new JLabel("Customer name"), customerField));
-        top.add(UiUtil.row(new JLabel("Pick-up from"), pickupFromField, new JLabel("to"), pickupToField,
-                new JLabel("(yyyy-MM-dd)"), todayButton, new JLabel("Method"), methodBox,
-                new JLabel("Payment"), paymentStatusBox));
-        top.add(UiUtil.row(applyButton, clearButton));
-        add(top, BorderLayout.NORTH);
-        add(new JScrollPane(table), BorderLayout.CENTER);
-        add(UiUtil.row(openButton, backButton), BorderLayout.SOUTH);
+        JPanel content = new JPanel(new BorderLayout(10, 10));
+        content.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        content.add(top, BorderLayout.NORTH);
+        content.add(new JScrollPane(table), BorderLayout.CENTER);
+        content.add(UiHelper.newButtonRow(viewButton, readyButton, completeButton, cancelButton, backButton),
+                BorderLayout.SOUTH);
+        UiHelper.setPage(this, content);
 
-        if (today) {
-            pickupFromField.setText(LocalDate.now().toString());
-            pickupToField.setText(LocalDate.now().toString());
-        }
-        applyFilters();
+        loadOrders();
+        setSize(1060, 600);
+        setLocationRelativeTo(null);
     }
 
-    @Override
-    public void refresh() {
-        run(() -> {
-            orders = orderDAO.findVendorOrders(conn(), vendorId, filter);
-            model.setRowCount(0);
-            for (OrderSummary o : orders) {
-                model.addRow(new Object[]{o.getPreorderId(), UiUtil.format(o.getPickupDateTime()), o.getCustomerName(),
-                        o.getStallName(), UiUtil.peso(o.getOrderTotal()), o.getOrderStatus(),
-                        o.getPaymentMethod() == null ? "-" : o.getPaymentMethod(),
-                        o.getPaymentStatus() == null ? "No payment" : o.getPaymentStatus()});
-            }
-        });
-    }
-
-    private void applyFilters() {
-        OrderFilter f = new OrderFilter();
+    private void loadOrders() {
+        boolean openOnly = showBox.getSelectedIndex() == 0;
         try {
-            LocalDate from = UiUtil.readDate(pickupFromField, "Pick-up from");
-            LocalDate to = UiUtil.readDate(pickupToField, "Pick-up to");
-            f.setPickupFrom(from);
-            // One date only means that day
-            f.setPickupTo(to == null ? from : to);
-        } catch (IllegalArgumentException e) {
-            UiUtil.showWarning(this, e.getMessage());
+            orders = orderDAO.findByVendor(vendor.getVendorId(), openOnly);
+        } catch (SQLException e) {
+            UiHelper.showError(this, "Could not load the orders: " + e.getMessage());
             return;
         }
-        if (OPEN.equals(statusBox.getSelectedItem())) {
-            f.getStatuses().add("In Progress");
-            f.getStatuses().add("Ready for Pickup");
-        } else if (statusBox.getSelectedIndex() > 1) {
-            f.getStatuses().add((String) statusBox.getSelectedItem());
+        model.setRowCount(0);
+        for (Order o : orders) {
+            model.addRow(new Object[]{o.getPreorderId(), UiHelper.dateTime(o.getPickupDateTime()),
+                    o.getCustomerName(), o.getCustomerContact(), o.getStallName(),
+                    UiHelper.money(o.getOrderTotal()), o.getOrderStatus(),
+                    o.getPaymentMethod(), o.getPaymentStatus()});
         }
-        if (stallBox.getSelectedIndex() > 0) {
-            Stall s = stalls.get(stallBox.getSelectedIndex() - 1);
-            f.setStall(s.getStallId(), s.getStallName());
-        }
-        String name = customerField.getText().trim();
-        f.setCustomerName(name.isEmpty() ? null : name);
-        if (methodBox.getSelectedIndex() > 0) {
-            f.setPaymentMethod((String) methodBox.getSelectedItem());
-        }
-        if (paymentStatusBox.getSelectedIndex() > 0) {
-            f.setPaymentStatus((String) paymentStatusBox.getSelectedItem());
-        }
-        filter = f;
-        refresh();
     }
 
-    // The default list: open orders, soonest pick-up first
-    private void clearFilters() {
-        statusBox.setSelectedIndex(0);
-        stallBox.setSelectedIndex(0);
-        methodBox.setSelectedIndex(0);
-        paymentStatusBox.setSelectedIndex(0);
-        pickupFromField.setText("");
-        pickupToField.setText("");
-        customerField.setText("");
-        applyFilters();
-    }
-
-    private void openSelected() {
+    private Order selectedOrder() {
         int row = table.getSelectedRow();
-        if (row < 0) {
-            UiUtil.showWarning(this, "Select an order first.");
+        if (row == -1) {
+            UiHelper.showError(this, "Please select an order first.");
+            return null;
+        }
+        return orders.get(row);
+    }
+
+    private void viewItems() {
+        Order order = selectedOrder();
+        if (order != null) {
+            OrderItemsDialog.show(this, order);
+        }
+    }
+
+    private void markReady() {
+        Order order = selectedOrder();
+        if (order == null) {
             return;
         }
-        app.open(new VendorOrderDetailScreen(app, vendorId, orders.get(row).getPreorderId()));
+        try {
+            if (orderDAO.markReady(order.getPreorderId(), vendor.getVendorId())) {
+                UiHelper.showInfo(this, "Order #" + order.getPreorderId() + " is ready for pick-up.");
+                loadOrders();
+            } else {
+                UiHelper.showError(this, "Only In Progress orders can be marked ready.");
+            }
+        } catch (SQLException e) {
+            UiHelper.showError(this, e.getMessage());
+        }
+    }
+
+    private void completePickup() {
+        Order order = selectedOrder();
+        if (order == null) {
+            return;
+        }
+        String question = "Complete the pick-up of order #" + order.getPreorderId() + "?";
+        if ("Cash-in-Hand".equals(order.getPaymentMethod())) {
+            question = "Collect " + UiHelper.money(order.getOrderTotal()) + " in cash, then complete order #"
+                    + order.getPreorderId() + "?";
+        }
+        if (!UiHelper.confirm(this, question)) {
+            return;
+        }
+        try {
+            // the stored procedure refuses unpaid online orders and closed orders
+            orderDAO.completePickup(order.getPreorderId(), vendor.getVendorId());
+            UiHelper.showInfo(this, "Order #" + order.getPreorderId() + " is completed.");
+            loadOrders();
+        } catch (SQLException e) {
+            UiHelper.showError(this, e.getMessage());
+        }
+    }
+
+    private void cancel() {
+        Order order = selectedOrder();
+        if (order == null) {
+            return;
+        }
+        if (!UiHelper.confirm(this, "Cancel order #" + order.getPreorderId() + "?\n"
+                + "If the customer already paid, the payment is marked Refunded.")) {
+            return;
+        }
+        try {
+            orderDAO.cancelOrder(order.getPreorderId(), "Vendor", vendor.getVendorId());
+            UiHelper.showInfo(this, "Order #" + order.getPreorderId() + " was cancelled.");
+            loadOrders();
+        } catch (SQLException e) {
+            UiHelper.showError(this, e.getMessage());
+        }
     }
 }

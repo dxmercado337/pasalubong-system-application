@@ -1,19 +1,10 @@
--- =====================================================================
--- PA-Salubong Pre-Order System -- Database (Project Remake)
+-- PA-Salubong Pre-Order System
 -- Team Big Hero Six | CS 212 Information Management | Class Code 9666
--- Target DBMS: MySQL 8
--- Uses only what the CS 212 modules cover: tables with PK / FK / UNIQUE / CHECK
--- constraints (Module 4-5), joins and outer joins (Module 6, 8a), subqueries
--- (Module 8b), views, stored functions and stored procedures (Module 9a).
--- =====================================================================
 
 DROP DATABASE IF EXISTS pasalubong;
 CREATE DATABASE pasalubong;
 USE pasalubong;
 
--- ---------------------------------------------------------------------
--- CATEGORY: product groupings
--- ---------------------------------------------------------------------
 CREATE TABLE category (
     categoryid    INT          NOT NULL AUTO_INCREMENT,
     categoryname  VARCHAR(50)  NOT NULL,
@@ -21,9 +12,6 @@ CREATE TABLE category (
     UNIQUE (categoryname)
 ) ENGINE = InnoDB;
 
--- ---------------------------------------------------------------------
--- VENDOR: seller account; must be Verified before selling
--- ---------------------------------------------------------------------
 CREATE TABLE vendor (
     vendorid        INT           NOT NULL AUTO_INCREMENT,
     ownername       VARCHAR(100)  NOT NULL,
@@ -46,9 +34,6 @@ CREATE TABLE vendor (
         OR (accountstatus <> 'Verified' AND dateapproved IS NULL))
 ) ENGINE = InnoDB AUTO_INCREMENT = 10001;
 
--- ---------------------------------------------------------------------
--- CUSTOMER: buyer account
--- ---------------------------------------------------------------------
 CREATE TABLE customer (
     customerid      INT           NOT NULL AUTO_INCREMENT,
     fullname        VARCHAR(100)  NOT NULL,
@@ -64,9 +49,6 @@ CREATE TABLE customer (
     CONSTRAINT chk_customer_password CHECK (LENGTH(password) >= 6)
 ) ENGINE = InnoDB AUTO_INCREMENT = 11001;
 
--- ---------------------------------------------------------------------
--- STALL: pick-up point owned by a vendor (a vendor may own many)
--- ---------------------------------------------------------------------
 CREATE TABLE stall (
     stallid       INT           NOT NULL AUTO_INCREMENT,
     stallname     VARCHAR(100)  NOT NULL,
@@ -83,9 +65,6 @@ CREATE TABLE stall (
         ON UPDATE RESTRICT ON DELETE RESTRICT
 ) ENGINE = InnoDB AUTO_INCREMENT = 201;
 
--- ---------------------------------------------------------------------
--- PRODUCT: item sold at one stall
--- ---------------------------------------------------------------------
 CREATE TABLE product (
     productid    INT            NOT NULL AUTO_INCREMENT,
     productname  VARCHAR(100)   NOT NULL,
@@ -103,9 +82,6 @@ CREATE TABLE product (
         ON UPDATE RESTRICT ON DELETE RESTRICT
 ) ENGINE = InnoDB AUTO_INCREMENT = 101;
 
--- ---------------------------------------------------------------------
--- PREORDER: order header; one order is picked up at one stall
--- ---------------------------------------------------------------------
 CREATE TABLE preorder (
     preorderid        INT          NOT NULL AUTO_INCREMENT,
     preorderdatetime  DATETIME     NOT NULL,
@@ -132,9 +108,6 @@ CREATE TABLE preorder (
         ON UPDATE RESTRICT ON DELETE RESTRICT
 ) ENGINE = InnoDB AUTO_INCREMENT = 50001;
 
--- ---------------------------------------------------------------------
--- PREORDERDETAIL: line items of an order (weak entity of PREORDER)
--- ---------------------------------------------------------------------
 CREATE TABLE preorderdetail (
     preorderid        INT            NOT NULL,
     productid         INT            NOT NULL,
@@ -149,9 +122,6 @@ CREATE TABLE preorderdetail (
         ON UPDATE RESTRICT ON DELETE RESTRICT
 ) ENGINE = InnoDB;
 
--- ---------------------------------------------------------------------
--- PAYMENT: one payment record per order, created at checkout
--- ---------------------------------------------------------------------
 CREATE TABLE payment (
     paymentid      INT            NOT NULL AUTO_INCREMENT,
     preorderid     INT            NOT NULL,
@@ -165,11 +135,9 @@ CREATE TABLE payment (
     UNIQUE (referenceno),
     CONSTRAINT chk_payment_method CHECK (paymentmethod IN ('QRPH', 'Debit/Credit Card', 'Cash-in-Hand')),
     CONSTRAINT chk_payment_status CHECK (paymentstatus IN ('Pending', 'Paid', 'Refunded')),
-    -- a Pending payment has no amount, date or reference yet; a Paid or Refunded one has an amount and date
     CONSTRAINT chk_payment_values CHECK (
         (paymentstatus = 'Pending' AND amount IS NULL AND paiddatetime IS NULL AND referenceno IS NULL)
         OR (paymentstatus IN ('Paid', 'Refunded') AND amount IS NOT NULL AND amount > 0 AND paiddatetime IS NOT NULL)),
-    -- online payments carry a reference number; cash does not, and cash is never refunded
     CONSTRAINT chk_payment_reference CHECK (
         (paymentmethod = 'Cash-in-Hand' AND referenceno IS NULL AND paymentstatus <> 'Refunded')
         OR (paymentmethod <> 'Cash-in-Hand' AND (paymentstatus = 'Pending' OR referenceno IS NOT NULL))),
@@ -177,7 +145,7 @@ CREATE TABLE payment (
         ON UPDATE RESTRICT ON DELETE CASCADE
 ) ENGINE = InnoDB AUTO_INCREMENT = 70001;
 
--- SAMPLE DATA (snapshot: December 6, 2026). Demo password: first word of the name in lowercase + 123 (example: ella123)
+-- Sample data
 
 INSERT INTO category (categoryid, categoryname) VALUES
 (1, 'Prepared Foods'),
@@ -604,11 +572,7 @@ INSERT INTO payment (paymentid, preorderid, paymentmethod, paymentstatus, amount
 ALTER TABLE preorder AUTO_INCREMENT = 50087;
 ALTER TABLE payment AUTO_INCREMENT = 70087;
 
--- =====================================================================
--- VIEWS (Module 9a)
--- =====================================================================
-
--- Products a customer may order: active product, open stall, Verified vendor
+-- Products shown in the catalog
 CREATE VIEW vw_catalog AS
 SELECT p.productid, p.productname, p.unitprice,
        c.categoryid, c.categoryname,
@@ -628,9 +592,6 @@ SELECT d.preorderid, d.productid, p.productname,
 FROM preorderdetail d
 JOIN product p ON p.productid = d.productid;
 
--- =====================================================================
--- STORED FUNCTIONS (Module 9a)
--- =====================================================================
 DELIMITER //
 
 -- Total amount of an order
@@ -645,8 +606,7 @@ BEGIN
     RETURN v_total;
 END //
 
--- 1 if the pick-up time is allowed for the stall, otherwise 0:
--- at least 2 hours from now, at most 30 days from now, and within the stall's hours
+-- Checks if a pick-up time is allowed for a stall
 CREATE FUNCTION fn_valid_pickup(p_stallid INT, p_pickup DATETIME)
 RETURNS INT
 READS SQL DATA
@@ -670,7 +630,7 @@ END //
 
 DELIMITER ;
 
--- Order list for both customers and vendors (LEFT JOIN: a cancelled unpaid order has no payment)
+-- Order list for customers and vendors
 CREATE VIEW vw_order_summary AS
 SELECT o.preorderid, o.preorderdatetime, o.pickupdatetime, o.orderstatus,
        o.customerid, cu.fullname AS customername, cu.contactno AS customercontact,
@@ -682,10 +642,6 @@ JOIN customer cu ON cu.customerid = o.customerid
 JOIN stall s     ON s.stallid = o.stallid
 LEFT JOIN payment y ON y.preorderid = o.preorderid;
 
--- =====================================================================
--- STORED PROCEDURES (Module 9a)
--- An error is raised with SIGNAL; the Java program shows its message.
--- =====================================================================
 DELIMITER //
 
 -- Customer pays a QRPH or card order
@@ -722,7 +678,7 @@ BEGIN
      WHERE preorderid = p_preorderid;
 END //
 
--- Vendor hands over an order; a cash payment is recorded as paid at this moment
+-- Vendor completes the pick-up of an order
 CREATE PROCEDURE sp_complete_pickup(IN p_preorderid INT, IN p_vendorid INT)
 BEGIN
     DECLARE v_status VARCHAR(20);
@@ -755,8 +711,7 @@ BEGIN
      WHERE preorderid = p_preorderid;
 END //
 
--- Customer or vendor cancels an open order.
--- A Paid payment becomes Refunded; a Pending payment record is deleted.
+-- Customer or vendor cancels an order
 CREATE PROCEDURE sp_cancel_order(IN p_preorderid INT, IN p_cancelledby VARCHAR(10), IN p_userid INT)
 BEGIN
     DECLARE v_status VARCHAR(20);
@@ -790,8 +745,7 @@ BEGIN
      WHERE preorderid = p_preorderid;
 END //
 
--- Platform owner approves or rejects a vendor (run in MySQL, not in the app)
--- Example: CALL sp_verify_vendor(10010, 'Verified');
+-- Platform owner approves or rejects a vendor
 CREATE PROCEDURE sp_verify_vendor(IN p_vendorid INT, IN p_decision VARCHAR(25))
 BEGIN
     DECLARE v_status VARCHAR(25);

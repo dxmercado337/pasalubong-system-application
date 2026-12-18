@@ -19,12 +19,12 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Data access methods for the preorder, preorderdetail and payment tables. */
 public class OrderDAO {
 
-    // ----------------------------------------------------------------- checkout
-
-    // fn_valid_pickup: true if the pick-up time is allowed for the stall
+    /**
+    * This method validates whether that pickup date and time is available for that stall
+    * It uses a stored function fn_valid_pickup from the schema for pasalubong.
+    */
     public boolean isValidPickup(int stallId, LocalDateTime pickup) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "SELECT fn_valid_pickup(?, ?)";
@@ -38,12 +38,11 @@ public class OrderDAO {
         }
     }
 
-    // [C] preorder, preorderdetail, payment: saves the cart as a new order and returns its number
+    // This method saves the order cart as a new order and returns its number as orderID
     public int placeOrder(int customerId, int stallId, LocalDateTime pickup,
                           String paymentMethod, List<CartItem> cart) throws SQLException {
         Connection conn = DBConnection.getConnection();
 
-        // 1. the order header
         String sqlOrder = "INSERT INTO preorder (preorderdatetime, pickupdatetime, orderstatus, customerid, stallid) "
                 + "VALUES (NOW(), ?, 'In Progress', ?, ?)";
         try (PreparedStatement ps = conn.prepareStatement(sqlOrder)) {
@@ -53,7 +52,6 @@ public class OrderDAO {
             ps.executeUpdate();
         }
 
-        // 2. the number of the order just added (the customer's newest order)
         int preorderId;
         String sqlId = "SELECT MAX(preorderid) FROM preorder WHERE customerid = ?";
         try (PreparedStatement ps = conn.prepareStatement(sqlId)) {
@@ -65,7 +63,6 @@ public class OrderDAO {
         }
 
         try {
-            // 3. one line per cart item (INSERT ... SELECT, Module 8b).
             // The row is only copied from vw_catalog if the product can still be ordered
             // from this stall at the price the customer saw; otherwise nothing is inserted.
             String sqlLine = "INSERT INTO preorderdetail (preorderid, productid, unitpriceatorder, quantity) "
@@ -86,7 +83,7 @@ public class OrderDAO {
                 }
             }
 
-            // 4. the payment record, still Pending
+            // inserts the payment records
             String sqlPay = "INSERT INTO payment (preorderid, paymentmethod, paymentstatus) VALUES (?, ?, 'Pending')";
             try (PreparedStatement ps = conn.prepareStatement(sqlPay)) {
                 ps.setInt(1, preorderId);
@@ -94,7 +91,6 @@ public class OrderDAO {
                 ps.executeUpdate();
             }
         } catch (SQLException e) {
-            // remove the unfinished order; ON DELETE CASCADE removes its lines and payment
             try (PreparedStatement ps = conn.prepareStatement("DELETE FROM preorder WHERE preorderid = ?")) {
                 ps.setInt(1, preorderId);
                 ps.executeUpdate();
@@ -104,9 +100,7 @@ public class OrderDAO {
         return preorderId;
     }
 
-    // ----------------------------------------------------------------- reading orders
-
-    // [R] vw_order_summary: the customer's orders, newest first
+    // This method uses a view vw_order_summary which reads the customer's orders by newest order
     public List<Order> findByCustomer(int customerId) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "SELECT * FROM vw_order_summary WHERE customerid = ? ORDER BY preorderid DESC";
@@ -116,7 +110,7 @@ public class OrderDAO {
         }
     }
 
-    // [R] vw_order_summary: orders of the vendor's stalls, soonest pick-up first
+    // This method reads the orders of the vendor's stalls and it is ordered by the soonest pick-up
     public List<Order> findByVendor(int vendorId, boolean openOnly) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql;
@@ -132,7 +126,7 @@ public class OrderDAO {
         }
     }
 
-    // [R] vw_order_lines: the items of one order
+    // This methods reads the lines as each of the items of one order
     public List<OrderLine> findLines(int preorderId) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "SELECT * FROM vw_order_lines WHERE preorderid = ? ORDER BY productname";
@@ -153,7 +147,7 @@ public class OrderDAO {
         return lines;
     }
 
-    // [R] vw_order_summary: open online orders of the customer that are not paid yet
+    // This method reads the online orders of the customer that are not paid yet
     public int countNeedingPayment(int customerId) throws SQLException {
         String sql = "SELECT COUNT(*) FROM vw_order_summary WHERE customerid = ? "
                 + "AND orderstatus IN ('In Progress', 'Ready for Pickup') "
@@ -161,14 +155,14 @@ public class OrderDAO {
         return count(sql, customerId);
     }
 
-    // [R] vw_order_summary: open orders of the vendor's stalls
+    // This method reads all the open orders of the vendor's stalls
     public int countOpenOrders(int vendorId) throws SQLException {
         String sql = "SELECT COUNT(*) FROM vw_order_summary WHERE vendorid = ? "
                 + "AND orderstatus IN ('In Progress', 'Ready for Pickup')";
         return count(sql, vendorId);
     }
 
-    // [R] vw_order_summary: open orders of the vendor's stalls to be picked up today
+    // This method reads the orders of the vendor's stalls to be picked up today
     public int countTodayPickups(int vendorId) throws SQLException {
         String sql = "SELECT COUNT(*) FROM vw_order_summary WHERE vendorid = ? "
                 + "AND orderstatus IN ('In Progress', 'Ready for Pickup') "
@@ -176,9 +170,7 @@ public class OrderDAO {
         return count(sql, vendorId);
     }
 
-    // ----------------------------------------------------------------- changing orders
-
-    // sp_pay_order: the customer pays a QRPH or card order
+    // This method is like the middleman where the customer pays a QRPH or card order through the system
     public void payOrder(int preorderId, int customerId, String referenceNo) throws SQLException {
         Connection conn = DBConnection.getConnection();
         try (CallableStatement cs = conn.prepareCall("{CALL sp_pay_order(?, ?, ?)}")) {
@@ -189,7 +181,6 @@ public class OrderDAO {
         }
     }
 
-    // sp_cancel_order: cancelledBy is 'Customer' or 'Vendor'; userId is that person's ID
     public void cancelOrder(int preorderId, String cancelledBy, int userId) throws SQLException {
         Connection conn = DBConnection.getConnection();
         try (CallableStatement cs = conn.prepareCall("{CALL sp_cancel_order(?, ?, ?)}")) {
@@ -200,8 +191,8 @@ public class OrderDAO {
         }
     }
 
-    // [U] preorder.orderstatus: In Progress -> Ready for Pickup (only for the vendor's own stalls)
-    // returns false if the order could not be changed
+    // This method will update the pickup status from 'In Progress' to 'Ready for Pickup'.
+    // It returns false if the order could not be changed
     public boolean markReady(int preorderId, int vendorId) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "UPDATE preorder SET orderstatus = 'Ready for Pickup' "
@@ -214,7 +205,7 @@ public class OrderDAO {
         }
     }
 
-    // sp_complete_pickup: the vendor hands over the order
+    // This method will mark the pickup as Completed when the vendor hands over the order to the customer.
     public void completePickup(int preorderId, int vendorId) throws SQLException {
         Connection conn = DBConnection.getConnection();
         try (CallableStatement cs = conn.prepareCall("{CALL sp_complete_pickup(?, ?)}")) {
@@ -223,8 +214,6 @@ public class OrderDAO {
             cs.execute();
         }
     }
-
-    // ----------------------------------------------------------------- helpers
 
     private int count(String sql, int id) throws SQLException {
         Connection conn = DBConnection.getConnection();
@@ -237,6 +226,7 @@ public class OrderDAO {
         }
     }
 
+    // This is similar to a Order.toString() method
     private List<Order> readOrders(PreparedStatement ps) throws SQLException {
         List<Order> orders = new ArrayList<>();
         try (ResultSet rs = ps.executeQuery()) {

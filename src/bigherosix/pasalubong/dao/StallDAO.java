@@ -75,7 +75,7 @@ public class StallDAO {
     }
 
 
-    //adding stall
+    // adding new stall
     public void add(Stall s) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "INSERT INTO stall (stallname, stalladdress, opentime, closetime, isactive, vendorid) "
@@ -91,7 +91,7 @@ public class StallDAO {
     }
 
 
-    //couts on how many pre-orders for pick up by an time or day
+    //counts on how many pre-orders for pick up by an time or day
     public int countOrdersOutsideHours(int stallId, LocalTime open, LocalTime close) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "SELECT COUNT(*) FROM preorder "
@@ -134,7 +134,7 @@ public class StallDAO {
     }
 
 
-    //close a stall
+    //closes a stall
     public boolean close(int stallId, int vendorId) throws SQLException {
         Connection conn = DBConnection.getConnection();
         String sql = "UPDATE stall SET isactive = 0 "
@@ -173,7 +173,7 @@ public class StallDAO {
     }
 
 
-    //: A private mapper that extracts columns from a database
+    //A private mapper that extracts columns from a database
     private Stall readStall(ResultSet rs) throws SQLException {
         Stall s = new Stall();
         s.setStallId(rs.getInt("stallid"));

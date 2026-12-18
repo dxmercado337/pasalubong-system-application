@@ -3,14 +3,13 @@ package bigherosix.pasalubong.ui;
 import bigherosix.pasalubong.dao.OrderDAO;
 import bigherosix.pasalubong.model.CartItem;
 import bigherosix.pasalubong.model.Customer;
+import bigherosix.pasalubong.model.Order;
 
-import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import java.awt.BorderLayout;
-import java.awt.GridLayout;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
@@ -27,65 +26,55 @@ public class CustomerHomeScreen extends JFrame {
     public CustomerHomeScreen(Customer customer, List<CartItem> cart) {
         this.customer = customer;
         this.cart = cart;
-
-        setTitle("PA-Salubong - Customer Home");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-
-        JLabel greeting = UiHelper.newTitle("Welcome, " + customer.getFullName() + "!");
-        JLabel reminder = UiHelper.newHint(" ");
-        try {
-            int unpaid = new OrderDAO().countNeedingPayment(customer.getCustomerId());
-            if (unpaid > 0) {
-                reminder.setText(unpaid + " order(s) need payment before pick-up. Open My Orders to pay.");
-            }
-        } catch (SQLException e) {
-            reminder.setText("Could not load your orders: " + e.getMessage());
-        }
 
         JButton browseButton = new JButton("Browse & Order");
         JButton ordersButton = new JButton("My Orders");
         JButton accountButton = new JButton("Account");
         JButton logOutButton = UiHelper.newSecondaryButton("Log Out");
-
-        browseButton.addActionListener(e -> {
-            new CatalogScreen(customer, cart).setVisible(true);
-            dispose();
-        });
-        ordersButton.addActionListener(e -> {
-            new MyOrdersScreen(customer, cart).setVisible(true);
-            dispose();
-        });
-        accountButton.addActionListener(e -> {
-            new CustomerAccountScreen(customer, cart).setVisible(true);
-            dispose();
-        });
+        browseButton.addActionListener(e -> open(new CatalogScreen(customer, cart)));
+        ordersButton.addActionListener(e -> open(new MyOrdersScreen(customer, cart)));
+        accountButton.addActionListener(e -> open(new CustomerAccountScreen(customer, cart)));
         logOutButton.addActionListener(e -> logOut());
 
-        JPanel top = new JPanel(new GridLayout(2, 1));
-        top.add(greeting);
-        top.add(reminder);
+        JPanel box = UiHelper.newColumn(UiHelper.newRow(UiHelper.newTitle("Welcome, " + customer.getFullName() + "!")));
+        try {
+            // count the open orders: In Progress and Ready for Pickup
+            int openOrders = 0;
+            for (Order o : new OrderDAO().findByCustomer(customer.getCustomerId())) {
+                if (o.getOrderStatus().equals("In Progress") || o.getOrderStatus().equals("Ready for Pickup")) {
+                    openOrders++;
+                }
+            }
+            box.add(UiHelper.newRow(new JLabel("Open orders: " + openOrders)));
 
-        JPanel buttons = new JPanel(new GridLayout(4, 1, 8, 8));
-        buttons.add(browseButton);
-        buttons.add(ordersButton);
-        buttons.add(accountButton);
-        buttons.add(logOutButton);
+            // a reminder card for QRPH and card orders that are not paid yet
+            int unpaid = new OrderDAO().countNeedingPayment(customer.getCustomerId());
+            if (unpaid > 0) {
+                JButton reminder = UiHelper.newCard("Reminder", unpaid
+                        + (unpaid == 1 ? " order needs" : " orders need") + " payment before pick-up.");
+                reminder.addActionListener(e -> open(new MyOrdersScreen(customer, cart)));
+                box.add(UiHelper.newRow(reminder));
+            }
+        } catch (SQLException e) {
+            box.add(UiHelper.newRow(UiHelper.newHint("Could not load your orders: " + e.getMessage())));
+        }
+        box.add(UiHelper.newButtonRow(browseButton, ordersButton, accountButton, logOutButton));
 
-        JPanel content = new JPanel(new BorderLayout(10, 10));
-        content.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
-        content.add(top, BorderLayout.NORTH);
-        content.add(buttons, BorderLayout.CENTER);
+        JPanel content = UiHelper.newContent();
+        content.add(box, BorderLayout.NORTH);
         UiHelper.setPage(this, content);
+    }
 
-        setSize(520, 440);
-        setLocationRelativeTo(null);
+    private void open(JFrame next) {
+        next.setVisible(true);
+        dispose();
     }
 
     private void logOut() {
         if (!cart.isEmpty() && !UiHelper.confirm(this, "Your cart is not saved. Log out anyway?")) {
             return;
         }
-        new LoginScreen().setVisible(true);
-        dispose();
+        open(new LoginScreen());
     }
 }

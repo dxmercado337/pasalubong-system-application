@@ -6,109 +6,134 @@ import bigherosix.pasalubong.model.Customer;
 import bigherosix.pasalubong.model.Vendor;
 import bigherosix.pasalubong.util.Validator;
 
-import javax.swing.BorderFactory;
+import javax.swing.ButtonGroup;
 import javax.swing.JButton;
-import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
+import javax.swing.JRadioButton;
 import javax.swing.JTextField;
 import java.awt.BorderLayout;
 import java.sql.SQLException;
 
 public class RegisterScreen extends JFrame {
 
-    private final JComboBox<String> roleBox = new JComboBox<>(new String[]{"Customer", "Vendor"});
-    private final JTextField nameField = new JTextField(20);
-    private final JTextField emailField = new JTextField(20);
-    private final JTextField contactField = new JTextField(20);
-    private final JPasswordField passwordField = new JPasswordField(20);
-    private final JPasswordField confirmField = new JPasswordField(20);
+    private final JRadioButton customerRole = new JRadioButton("Customer", true);
+    private final JRadioButton vendorRole = new JRadioButton("Vendor");
+    private final JLabel nameLabel = new JLabel("Full Name");
+    private final JTextField nameField = new JTextField(25);
+    private final JTextField emailField = new JTextField(25);
+    private final JTextField contactField = new JTextField(25);
+    private final JPasswordField passwordField = new JPasswordField(25);
+    private final JPasswordField confirmField = new JPasswordField(25);
+
+    // red messages under the fields
+    private final JLabel nameError = UiHelper.newErrorLabel();
+    private final JLabel emailError = UiHelper.newErrorLabel();
+    private final JLabel contactError = UiHelper.newErrorLabel();
+    private final JLabel passwordError = UiHelper.newErrorLabel();
+    private final JLabel confirmError = UiHelper.newErrorLabel();
 
     private final CustomerDAO customerDAO = new CustomerDAO();
     private final VendorDAO vendorDAO = new VendorDAO();
 
     public RegisterScreen() {
-        setTitle("PA-Salubong - Create an Account");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
-        JPanel form = UiHelper.newForm(
-                new String[]{"Account type:", "Full name / Owner name:", "Email:",
-                        "Contact number (09xxxxxxxxx):", "Password (6+ characters):", "Confirm password:"},
-                new JComponent[]{roleBox, nameField, emailField, contactField, passwordField, confirmField});
+        ButtonGroup roles = new ButtonGroup();
+        roles.add(customerRole);
+        roles.add(vendorRole);
+        // a vendor registers with the owner's name
+        customerRole.addActionListener(e -> nameLabel.setText("Full Name"));
+        vendorRole.addActionListener(e -> nameLabel.setText("Owner Name"));
 
         JButton registerButton = new JButton("Register");
         JButton backButton = UiHelper.newSecondaryButton("Back");
         registerButton.addActionListener(e -> register());
-        backButton.addActionListener(e -> goBack());
+        backButton.addActionListener(e -> {
+            new LoginScreen().setVisible(true);
+            dispose();
+        });
 
-        JPanel content = new JPanel(new BorderLayout(10, 10));
-        content.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
-        content.add(UiHelper.newTitle("Create an Account"), BorderLayout.NORTH);
-        content.add(form, BorderLayout.CENTER);
-        content.add(UiHelper.newButtonRow(registerButton, backButton), BorderLayout.SOUTH);
+        JPanel form = UiHelper.newForm(
+                new JLabel[]{new JLabel("Register as"), nameLabel, new JLabel("Email"),
+                        new JLabel("Contact Number (09XXXXXXXXX)"), new JLabel("Password (at least 6 characters)"),
+                        new JLabel("Confirm Password")},
+                new JComponent[]{UiHelper.newRow(customerRole, vendorRole),
+                        UiHelper.withError(nameField, nameError), UiHelper.withError(emailField, emailError),
+                        UiHelper.withError(contactField, contactError),
+                        UiHelper.withError(passwordField, passwordError),
+                        UiHelper.withError(confirmField, confirmError)});
+
+        JPanel content = UiHelper.newContent();
+        content.add(UiHelper.newColumn(
+                UiHelper.newRow(UiHelper.newTitle("Create an Account")),
+                form,
+                UiHelper.newButtonRow(registerButton, backButton)), BorderLayout.NORTH);
         UiHelper.setPage(this, content);
-
-        pack();
-        setLocationRelativeTo(null);
     }
 
     private void register() {
+        boolean asVendor = vendorRole.isSelected();
         String name = nameField.getText().trim();
         String email = emailField.getText().trim();
         String contact = contactField.getText().trim();
         String password = new String(passwordField.getPassword());
         String confirm = new String(confirmField.getPassword());
 
-        // check every field before saving
-        if (name.isEmpty() || email.isEmpty() || contact.isEmpty() || password.isEmpty()) {
-            UiHelper.showError(this, "Please fill in every field.");
-            return;
+        // check every field and show each problem under its field
+        boolean ok = true;
+        nameError.setText(" ");
+        emailError.setText(" ");
+        contactError.setText(" ");
+        passwordError.setText(" ");
+        confirmError.setText(" ");
+        if (name.isEmpty()) {
+            nameError.setText("This field is required.");
+            ok = false;
         }
         if (!Validator.isValidEmail(email)) {
-            UiHelper.showError(this, "The email must look like name@domain.com.");
-            return;
+            emailError.setText("Enter an email in the form name@domain.com.");
+            ok = false;
         }
         if (!Validator.isValidContactNo(contact)) {
-            UiHelper.showError(this, "The contact number must be 09 followed by 9 digits.");
-            return;
+            contactError.setText("The contact number must be 09 followed by 9 digits.");
+            ok = false;
         }
         if (!Validator.isValidPassword(password)) {
-            UiHelper.showError(this, "The password must have at least 6 characters.");
-            return;
+            passwordError.setText("The password must be at least 6 characters.");
+            ok = false;
         }
         if (!password.equals(confirm)) {
-            UiHelper.showError(this, "The passwords do not match.");
+            confirmError.setText("The passwords do not match.");
+            ok = false;
+        }
+        if (!ok) {
             return;
         }
 
         try {
-            if (roleBox.getSelectedIndex() == 0) {
-                if (customerDAO.isEmailOrContactUsed(email, contact, 0)) {
-                    UiHelper.showError(this, "This email or contact number is already registered.");
-                    return;
-                }
-                customerDAO.register(new Customer(name, email, password, contact));
-                UiHelper.showInfo(this, "Account created, please log in.");
-            } else {
+            String message = "Account created, please log in.";
+            if (asVendor) {
                 if (vendorDAO.isEmailOrContactUsed(email, contact, 0)) {
-                    UiHelper.showError(this, "This email or contact number is already registered.");
+                    emailError.setText("This email or contact number is already registered.");
                     return;
                 }
                 vendorDAO.register(new Vendor(name, email, password, contact));
-                UiHelper.showInfo(this, "Account created, please log in.\n"
-                        + "You can start selling once your application is approved.");
+                message += " You can start selling once the platform approves your application.";
+            } else {
+                if (customerDAO.isEmailOrContactUsed(email, contact, 0)) {
+                    emailError.setText("This email or contact number is already registered.");
+                    return;
+                }
+                customerDAO.register(new Customer(name, email, password, contact));
             }
-            goBack();
+            new LoginScreen(message).setVisible(true);
+            dispose();
         } catch (SQLException e) {
             UiHelper.showError(this, "Could not create the account: " + e.getMessage());
         }
-    }
-
-    private void goBack() {
-        new LoginScreen().setVisible(true);
-        dispose();
     }
 }

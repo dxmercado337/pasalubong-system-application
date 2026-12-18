@@ -32,38 +32,31 @@ public class VendorAccountScreen extends JFrame {
     public VendorAccountScreen(Vendor vendor) {
         this.vendor = vendor;
 
-        setTitle("PA-Salubong - Vendor Account");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
         nameField.setText(vendor.getOwnerName());
         emailField.setText(vendor.getEmail());
         contactField.setText(vendor.getContactNo());
 
-        // profile (status and approval date are read-only: only the platform owner changes them)
+        // status and approval date are read-only: only the platform owner changes them
         String approved = vendor.getDateApproved() == null ? "-" : UiHelper.dateTime(vendor.getDateApproved());
         JButton saveButton = new JButton("Save Changes");
-        saveButton.addActionListener(e -> saveProfile());
-        JPanel profile = new JPanel(new BorderLayout());
-        profile.setBorder(BorderFactory.createTitledBorder("Profile"));
-        profile.add(UiHelper.newForm(
-                new String[]{"Owner name:", "Email:", "Contact number:", "Account status:", "Date approved:"},
-                new JComponent[]{nameField, emailField, contactField,
-                        new JLabel(vendor.getAccountStatus()), new JLabel(approved)}), BorderLayout.CENTER);
-        profile.add(UiHelper.newButtonRow(saveButton), BorderLayout.SOUTH);
-
-        // password
         JButton passwordButton = new JButton("Change Password");
+        saveButton.addActionListener(e -> saveProfile());
         passwordButton.addActionListener(e -> changePassword());
-        JPanel password = new JPanel(new BorderLayout());
-        password.setBorder(BorderFactory.createTitledBorder("Change Password"));
-        password.add(UiHelper.newForm(
-                new String[]{"Current password:", "New password:", "Confirm new password:"},
-                new JComponent[]{currentField, newField, confirmField}), BorderLayout.CENTER);
-        password.add(UiHelper.newButtonRow(passwordButton), BorderLayout.SOUTH);
 
-        JPanel sections = new JPanel(new GridLayout(2, 1, 10, 10));
-        sections.add(profile);
-        sections.add(password);
+        JPanel box = UiHelper.newColumn(
+                UiHelper.newRow(UiHelper.newTitle("My Account")),
+                UiHelper.newForm(
+                        new String[]{"Owner Name", "Email", "Contact Number", "Account Status", "Date Approved"},
+                        new JComponent[]{nameField, emailField, contactField,
+                                UiHelper.newBadge(vendor.getAccountStatus()), new JLabel(approved)}),
+                UiHelper.newButtonRow(saveButton),
+                UiHelper.newRow(UiHelper.newSubtitle("Change Password")),
+                UiHelper.newForm(
+                        new String[]{"Current password", "New password (at least 6 characters)", "Confirm new password"},
+                        new JComponent[]{currentField, newField, confirmField}),
+                UiHelper.newButtonRow(passwordButton));
 
         JButton deleteButton = UiHelper.newDangerButton(vendor.isVerified() ? "Delete Account" : "Withdraw Application");
         JButton backButton = UiHelper.newSecondaryButton("Back");
@@ -73,14 +66,10 @@ public class VendorAccountScreen extends JFrame {
             dispose();
         });
 
-        JPanel content = new JPanel(new BorderLayout(10, 10));
-        content.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        content.add(sections, BorderLayout.CENTER);
+        JPanel content = UiHelper.newContent();
+        content.add(box, BorderLayout.NORTH);
         content.add(UiHelper.newButtonRow(deleteButton, backButton), BorderLayout.SOUTH);
         UiHelper.setPage(this, content);
-
-        setSize(560, 680);
-        setLocationRelativeTo(null);
     }
 
     private void saveProfile() {
@@ -161,8 +150,7 @@ public class VendorAccountScreen extends JFrame {
                 return;
             }
             vendorDAO.delete(vendor.getVendorId());
-            UiHelper.showInfo(this, "Your account was deleted.");
-            new LoginScreen().setVisible(true);
+            new LoginScreen("Your account was deleted.").setVisible(true);
             dispose();
         } catch (SQLException e) {
             UiHelper.showError(this, "Could not delete the account: " + e.getMessage());

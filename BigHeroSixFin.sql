@@ -639,9 +639,13 @@ RETURNS DECIMAL(10,2)
 READS SQL DATA
 BEGIN
     DECLARE v_total DECIMAL(10,2);
-    SELECT IFNULL(SUM(unitpriceatorder * quantity), 0) INTO v_total
+    SELECT SUM(unitpriceatorder * quantity) INTO v_total
     FROM preorderdetail
     WHERE preorderid = p_preorderid;
+    -- SUM gives NULL when the order has no items, so the total is 0 then
+    IF v_total IS NULL THEN
+        SET v_total = 0;
+    END IF;
     RETURN v_total;
 END //
 
